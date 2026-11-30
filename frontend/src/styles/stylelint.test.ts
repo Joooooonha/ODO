@@ -47,6 +47,17 @@ describe('스타일 값 규칙', () => {
     expect(await lint(code)).toEqual([]);
   });
 
+  it('font 한 줄 쓰기로 크기나 굵기를 직접 쓰면 막는다', async () => {
+    expect(await lint('.a { font: 700 20px/1 serif; }')).not.toHaveLength(0);
+  });
+
+  it('font 한 줄 쓰기도 inherit나 변수로 쓰면 통과한다', async () => {
+    expect(await lint('.a { font: inherit; }')).toEqual([]);
+    const code =
+      '.a { font: var(--text-body-weight) var(--text-body-size)/var(--text-body-line-height) var(--font-sans); }';
+    expect(await lint(code)).toEqual([]);
+  });
+
   it('변수를 정의하는 tokens.css에는 값을 직접 쓴다', async () => {
     const code = ':root { --color-text: #111111; --space-4: 1rem; --radius-md: 12px; }';
     expect(await lint(code, 'src/styles/tokens.css')).toEqual([]);

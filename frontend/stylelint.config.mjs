@@ -1,7 +1,8 @@
 // DESIGN.md 0번 "문서에 있는 값만 쓴다"를 기계로 지킨다.
 // 색, 글자, 간격, 모서리, 그림자는 src/styles/tokens.css의 변수로만 쓴다.
 const COLOR_PROPS = ['/color$/', 'background', 'fill', 'stroke'];
-const TYPE_PROPS = ['font-size', 'font-weight', 'font-family', 'line-height', 'letter-spacing'];
+// font 한 줄 쓰기도 검사한다. 빼면 font: 700 20px/1 serif 같은 값이 그대로 들어간다
+const TYPE_PROPS = ['font', 'font-size', 'font-weight', 'font-family', 'line-height', 'letter-spacing'];
 const SPACE_PROPS = ['/^padding/', '/^margin/', 'gap', 'row-gap', 'column-gap', 'inset', '/^inset-/'];
 const SHAPE_PROPS = ['/radius$/', 'box-shadow'];
 
