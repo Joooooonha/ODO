@@ -1,0 +1,54 @@
+.nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.list {
+  display: flex;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  flex: 1;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-line-height);
+  font-weight: var(--text-micro-weight);
+  text-decoration: none;
+}
+
+.link[aria-current] {
+  color: var(--color-accent-text);
+}
+
+/* 태블릿: 항목을 가운데 640px 안에 모은다 */
+@media (min-width: 768px) {
+  .list {
+    max-width: var(--layout-content-width);
+  }
+}
+
+/* PC: 위쪽 바를 쓴다 */
+@media (min-width: 1024px) {
+  .nav {
+    display: none;
+  }
+}

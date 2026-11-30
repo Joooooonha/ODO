@@ -1,0 +1,15 @@
+.screen {
+  padding-block: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-title-1-size);
+  line-height: var(--text-title-1-line-height);
+  font-weight: var(--text-title-1-weight);
+  letter-spacing: var(--text-title-1-tracking);
+}
+
+.note {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
