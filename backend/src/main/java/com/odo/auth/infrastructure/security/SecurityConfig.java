@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Objects;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.DispatcherType;
+
 import com.odo.auth.infrastructure.security.CookieOAuth2AuthorizationRequestRepository;
 import com.odo.auth.presentation.LoginFailureHandler;
 import com.odo.auth.presentation.LoginSuccessHandler;
@@ -44,6 +46,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * <li>서버 세션을 쓰지 않는다. 카카오 로그인의 state는 서명된 쿠키에 둔다.</li>
  * <li>접근 토큰은 Authorization 헤더의 JWT. 서명과 만료만 확인하고 DB를 조회하지 않는다.</li>
  * <li>갱신과 로그아웃(/api/auth/**)은 갱신 토큰 쿠키로만 동작한다.</li>
+ * <li>헬스 체크(/actuator/**)는 로그인 없이 연다. 관리용 포트에만 있다.</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -78,6 +81,14 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth.requestMatchers(RefreshTokenCookies.PATH + "/**")
 				.permitAll()
 				.requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**")
+				.permitAll()
+				// 헬스 체크(K8s 프로브). 관리용 포트에도 이 필터 체인이 걸린다. actuator는 관리용 포트(8081, 클러스터 밖으로 나가지 않음)에만 있고
+				// health만 열려 있어, 그 밖의 주소는 열어도 404다. 앱 포트에는 actuator가 없다(14_Infra_spec.md의 "백엔드 적용")
+				.requestMatchers("/actuator/**")
+				.permitAll()
+				// 관리용 포트에는 ApiExceptionHandler가 없어 404가 오류 페이지로 넘어간다. 그 넘김(ERROR)까지 막으면 404가 401로 바뀐다.
+				// 요청 자체의 인증은 첫 요청에서 이미 확인했다
+				.dispatcherTypeMatchers(DispatcherType.ERROR)
 				.permitAll()
 				.anyRequest()
 				.authenticated())
