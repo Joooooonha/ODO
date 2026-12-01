@@ -1,0 +1,81 @@
+# main 머지 시 운영 배포. 수동 실행에 커밋 SHA를 넣으면 그 버전으로 되돌린다(14_Infra_spec.md).
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 되돌릴 커밋 SHA(앞 7자). 그 커밋의 이미지가 GHCR에 있어야 한다
+        required: true
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+env:
+  API_IMAGE: ghcr.io/joooooonha/odo-api
+  WEB_IMAGE: ghcr.io/joooooonha/odo-web
+jobs:
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 이미지 빌드와 푸시
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          docker build -t "$API_IMAGE:$TAG" backend
+          docker push "$API_IMAGE:$TAG"
+          docker build -t "$WEB_IMAGE:$TAG" frontend
+          docker push "$WEB_IMAGE:$TAG"
+  deploy:
+    needs: build
+    # 되돌리기(수동 실행)는 빌드 없이 바로 배포한다.
+    if: always() && (needs.build.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: kubeconfig
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          printf '%s' "$KUBE_CONFIG" > ~/.kube/config
+          chmod 600 ~/.kube/config
+      - name: 적용
+        env:
+          INPUT_SHA: ${{ github.event.inputs.sha }}
+        run: |
+          TAG="${INPUT_SHA:-${GITHUB_SHA::7}}"
+          [[ "$TAG" =~ ^[0-9a-f]{7}$ ]] || { echo "SHA는 16진수 7자다: $TAG"; exit 1; }
+          cd deploy/k8s/app
+          # 이미지 태그를 커밋 SHA로 바꾼다. 이 변경은 러너 안에서만 쓰고 레포에 커밋하지 않는다.
+          sed -i "s/newTag: latest/newTag: ${TAG}/" kustomization.yaml
+          grep -q "newTag: ${TAG}" kustomization.yaml
+          kubectl apply -k .
+      - name: 롤아웃 대기
+        run: |
+          kubectl -n odo rollout status deployment/odo-api --timeout=5m
+          kubectl -n odo rollout status deployment/odo-web --timeout=2m
+      - name: 헬스 체크
+        run: |
+          curl -fsS -o /dev/null https://odostudio.site/
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://odostudio.site/api/auth/refresh)
+          [ "$code" = "401" ] || { echo "API 응답이 401이 아니다: $code"; exit 1; }

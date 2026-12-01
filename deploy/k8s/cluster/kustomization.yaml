@@ -1,0 +1,7 @@
+# 클러스터를 만들 때와 이 파일들이 바뀔 때 운영자가 한 번 적용한다. CI는 적용하지 않는다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - traefik-config.yaml
+  - deployer-rbac.yaml

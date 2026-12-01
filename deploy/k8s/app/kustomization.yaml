@@ -1,0 +1,15 @@
+# CI가 main 머지마다 적용한다. 이미지 태그는 CI가 커밋 SHA로 바꾼다(kustomize edit set image).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: odo
+resources:
+  - api-config.yaml
+  - api.yaml
+  - web.yaml
+  - ingress.yaml
+  - cloudflared.yaml
+images:
+  - name: ghcr.io/joooooonha/odo-api
+    newTag: latest
+  - name: ghcr.io/joooooonha/odo-web
+    newTag: latest
