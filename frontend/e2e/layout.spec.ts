@@ -101,6 +101,8 @@ test.describe('글꼴', () => {
       if (req.resourceType() === 'font') fontRequests.push(req.url());
     });
     await page.goto('/teams/7/performances');
+    // 로그인 확인이 끝나 글자가 그려진 뒤에 글꼴을 받으므로, 화면 제목이 보일 때까지 기다린다
+    await expect(page.getByRole('heading', { name: '공연', level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
     const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
