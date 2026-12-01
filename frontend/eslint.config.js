@@ -20,4 +20,9 @@ export default tseslint.config(
     files: ['*.config.{js,mjs,ts}', 'e2e/**'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Playwright 테스트 준비 코드의 use()는 React 훅이 아니다
+    files: ['e2e/**'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
 );

@@ -1,0 +1,33 @@
+.screen {
+  padding-block: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.cause {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+/* 보조 버튼(DESIGN.md 6번). 공통 부품 PR에서 버튼 부품으로 바꾼다 */
+.retry {
+  margin-top: var(--space-4);
+  min-height: 48px;
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: var(--text-body-strong-size);
+  line-height: var(--text-body-strong-line-height);
+  font-weight: var(--text-body-strong-weight);
+  cursor: pointer;
+}
+
+.retry:active {
+  background: var(--color-bg-pressed);
+}
