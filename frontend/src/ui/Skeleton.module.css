@@ -1,0 +1,34 @@
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.block {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  animation: pulse 1.2s var(--ease-out) infinite alternate;
+}
+
+/* 회색 바탕 화면의 흰 묶음 밖에서는 흰 조각 */
+[data-background='gray'] .block {
+  background: var(--color-bg);
+}
+
+[data-background='gray'] [data-tone='white'] .block {
+  background: var(--color-bg-subtle);
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* 동작 줄이기: 뼈대 화면은 깜빡이지 않는다(DESIGN.md 8번) */
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

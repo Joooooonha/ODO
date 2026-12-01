@@ -1,0 +1,31 @@
+/* 높이 44px, 탭 줄 아래 1px 선. 선택된 탭은 굵게, 아래 2px 선. 로즈 레드는 쓰지 않는다 */
+.bar {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  /* 선택 표시 선이 탭 줄 아래 1px 선 위에 겹치게 내린다(간격이 아니라 선 두께) */
+  margin: 0 0 calc(-1px);
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+  font-weight: var(--text-body-weight);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tab[data-selected],
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
+  font-weight: var(--text-body-strong-weight);
+}

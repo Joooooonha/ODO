@@ -1,0 +1,62 @@
+/* DESIGN.md 6번 "더 보기 메뉴" */
+.positioner {
+  z-index: 1;
+}
+
+/* PC: 버튼 바로 아래 팝오버. 최소 너비 200px, 행 높이 44px */
+.popover {
+  min-width: 200px;
+  padding-block: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.popover[data-starting-style],
+.popover[data-ending-style] {
+  opacity: 0;
+}
+
+.popoverItem {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  cursor: pointer;
+  outline: none;
+}
+
+.popoverItem[data-highlighted] {
+  background: var(--color-bg-subtle);
+}
+
+/* 휴대폰: 시트의 행 목록. 행 높이 56px */
+.sheetList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sheetItem:active {
+  background: var(--color-bg-pressed);
+}
+
+.popoverItem[data-danger='true'],
+.sheetItem[data-danger='true'] {
+  color: var(--color-danger-text);
+}

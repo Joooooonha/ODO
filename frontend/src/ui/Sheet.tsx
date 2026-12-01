@@ -1,0 +1,43 @@
+import { Dialog } from '@base-ui/react/dialog';
+import { ArrowLeft, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { IconButton } from './IconButton';
+import styles from './Sheet.module.css';
+import { useOpener } from './useOpener';
+
+interface SheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** 시트의 제목이자 접근성 이름 */
+  title: string;
+  children: ReactNode;
+  /** 시트 아래 고정 영역(주요 버튼). PC에서는 대화상자 맨 아래에 둔다 */
+  footer?: ReactNode;
+  /** 시트 안의 다음 단계일 때: 왼쪽 위 뒤로 버튼을 누르면 앞 단계로 내용을 바꾼다(새 시트를 띄우지 않는다) */
+  onBack?: () => void;
+}
+
+/**
+ * 내용을 담는 층. 휴대폰은 아래에서 올라오는 시트, PC는 화면 가운데 대화상자다(모양은 CSS가 화면 너비로 바꾼다).
+ * DESIGN.md 6번 "시트와 대화상자"
+ */
+export function Sheet({ open, onOpenChange, title, children, footer, onBack }: SheetProps) {
+  const opener = useOpener(open);
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <Dialog.Portal>
+        <Dialog.Backdrop data-testid="overlay-backdrop" className={styles.backdrop} />
+        <Dialog.Popup className={styles.sheet} finalFocus={opener}>
+          <div data-testid="sheet-handle" aria-hidden="true" className={styles.handle} />
+          <div className={styles.header}>
+            {onBack && <IconButton label="뒤로" icon={ArrowLeft} onClick={onBack} />}
+            <Dialog.Title className={styles.title}>{title}</Dialog.Title>
+            <Dialog.Close render={<IconButton label="닫기" icon={X} />} />
+          </div>
+          <div className={styles.body}>{children}</div>
+          {footer && <div className={styles.footer}>{footer}</div>}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

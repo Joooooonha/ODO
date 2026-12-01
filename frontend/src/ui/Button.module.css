@@ -1,0 +1,105 @@
+/* DESIGN.md 6번 "버튼" */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  margin: 0;
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body-strong-size);
+  line-height: var(--text-body-strong-line-height);
+  font-weight: var(--text-body-strong-weight);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.label {
+  min-width: 0;
+}
+
+.button[data-block] {
+  display: flex;
+  width: 100%;
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* 주요: 누르는 동안 크기만 줄인다. hover와 누름에서 바탕 색을 바꾸지 않는다 */
+.button[data-variant='primary'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button[data-variant='primary']:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 보조 */
+.button[data-variant='secondary'] {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+/* 글자, 위험 글자: 바탕 없음. 터치 영역 44px 이상 */
+.button[data-variant='text'],
+.button[data-variant='danger'] {
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button[data-variant='danger'] {
+  color: var(--color-danger-text);
+}
+
+.button[data-variant='secondary']:active:not(:disabled),
+.button[data-variant='text']:active:not(:disabled),
+.button[data-variant='danger']:active:not(:disabled) {
+  background: var(--color-bg-pressed);
+}
+
+@media (hover: hover) {
+  .button[data-variant='secondary']:hover:not(:disabled),
+  .button[data-variant='text']:hover:not(:disabled),
+  .button[data-variant='danger']:hover:not(:disabled) {
+    background: var(--color-bg-pressed);
+  }
+}
+
+/* 작은 보조 버튼: 높이 40px. 누를 수 있는 영역은 위아래로 넓혀 44px */
+.button[data-size='small'] {
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+}
+
+.button[data-size='small']::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-1) * -0.5) 0;
+}
+
+/* 어쩔 수 없이 비활성으로 둘 때. 투명도로 흐리게 만들지 않는다 */
+.button:disabled {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.button[data-variant='text']:disabled,
+.button[data-variant='danger']:disabled {
+  background: transparent;
+}
