@@ -133,6 +133,23 @@ describe('401을 받으면 갱신 한 번 뒤 다시 보내기', () => {
     expect(ended).toEqual(['expired']);
   });
 
+  it('갱신이 503이면 로그인 상태를 두고, 원래 요청은 503 SERVER_BUSY 오류로 끝낸다(PR 22 리뷰)', async () => {
+    await signedIn();
+    const ended: string[] = [];
+    onSessionEnd((reason) => ended.push(reason));
+    server.use(
+      http.post('/api/auth/refresh', () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })),
+      http.get('/api/teams', () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })),
+    );
+
+    const error = (await api('/api/teams').catch((e: unknown) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: 'http', status: 503, code: 'SERVER_BUSY' });
+    expect(ended).toEqual([]);
+    expect(useSession.getState().status).toBe('authenticated');
+    expect(getAccessToken()).not.toBeNull();
+  });
+
   it('로그인 전(앱을 열기 전)에 받은 401은 갱신하지 않고 그대로 오류다', async () => {
     let refreshCalls = 0;
     server.use(

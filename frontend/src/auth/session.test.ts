@@ -2,7 +2,15 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { server } from '../test/server';
 import { testAccessToken } from '../test/tokens';
-import { getAccessToken, logout, onSessionEnd, refreshAccessToken, startSession, useSession } from './session';
+import {
+  getAccessToken,
+  logout,
+  onSessionEnd,
+  refreshAccessToken,
+  retryStartSession,
+  startSession,
+  useSession,
+} from './session';
 
 // 12_Account_spec.md "로그인 상태 (화면 쪽 규칙)", "내 정보"의 로그아웃, 설계의 "브라우저 저장 위치"
 
@@ -42,10 +50,35 @@ describe('앱을 열 때 갱신', () => {
     expect(getAccessToken()).toBeNull();
   });
 
-  it('서버에 닿지 못해도 로그인하지 않은 상태로 끝낸다(빈 바탕에 멈추지 않는다)', async () => {
+  it('서버에 닿지 못하면 로그인 화면이 아니라 "불러오지 못함" 상태로 끝낸다(빈 바탕에 멈추지 않는다)', async () => {
     server.use(http.post('/api/auth/refresh', () => HttpResponse.error()));
     expect(await startSession()).toBe(false);
-    expect(useSession.getState().status).toBe('anonymous');
+    expect(useSession.getState().status).toBe('unavailable');
+    expect(useSession.getState().startError).toMatchObject({ kind: 'network' });
+  });
+
+  it('서버가 처리하지 못하면(503 SERVER_BUSY) "불러오지 못함" 상태로 끝내고 원인을 담는다', async () => {
+    server.use(http.post('/api/auth/refresh', () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })));
+    expect(await startSession()).toBe(false);
+    expect(useSession.getState().status).toBe('unavailable');
+    expect(useSession.getState().startError).toMatchObject({ kind: 'http', status: 503, code: 'SERVER_BUSY' });
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it('"불러오지 못함" 뒤 다시 불러오면 갱신을 다시 부른다', async () => {
+    let calls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })
+          : HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800 });
+      }),
+    );
+    expect(await startSession()).toBe(false);
+    expect(await retryStartSession()).toBe(true);
+    expect(calls).toBe(2);
+    expect(useSession.getState()).toMatchObject({ status: 'authenticated', accountId: 42, startError: null });
   });
 
   it('여러 번 불러도 갱신은 한 번만 부른다', async () => {
@@ -94,6 +127,40 @@ describe('만료 전 미리 갱신', () => {
     // 미리 갱신한 뒤에도 다음 만료 1분 전에 다시 부른다
     await vi.advanceTimersByTimeAsync((1800 - 60) * 1000);
     expect(calls).toBe(3);
+  });
+});
+
+describe('미리 갱신이 서버 오류나 연결 실패일 때(PR 22 리뷰)', () => {
+  it.each([
+    ['503 SERVER_BUSY', () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })],
+    ['502(HTML 본문)', () => new HttpResponse('<html>bad gateway</html>', { status: 502 })],
+  ])('%s이면 로그인 상태를 두고 30초 뒤 다시 시도한다', async (_, failure) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let calls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        if (calls === 2) return failure();
+        return HttpResponse.json({ accessToken: testAccessToken(42, 1800 - calls), expiresIn: 1800 });
+      }),
+    );
+    await startSession();
+    const ended: string[] = [];
+    onSessionEnd((reason) => ended.push(reason));
+
+    // 만료 1분 전: 미리 갱신이 실패한다
+    await vi.advanceTimersByTimeAsync((1800 - 60) * 1000);
+    expect(calls).toBe(2);
+    expect(useSession.getState()).toMatchObject({ status: 'authenticated', accountId: 42 });
+    expect(getAccessToken()).not.toBeNull();
+    expect(ended).toEqual([]);
+
+    // 30초 뒤 다시 시도한다
+    await vi.advanceTimersByTimeAsync(30_000 - 1);
+    expect(calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toBe(3);
+    expect(useSession.getState().status).toBe('authenticated');
   });
 });
 

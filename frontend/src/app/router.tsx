@@ -34,7 +34,10 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
     if (!context.requireLogin) return;
     await startSession();
-    const signedIn = useSession.getState().status === 'authenticated';
+    const { status } = useSession.getState();
+    // 갱신을 확인하지 못했으면(5xx, 연결 실패) 로그인 화면으로 보내지 않는다. 껍데기가 "불러오지 못했어요"를 보여 준다
+    if (status === 'unavailable') return;
+    const signedIn = status === 'authenticated';
     if (location.pathname === '/login') {
       if (signedIn) {
         const next = (location.search as Record<string, unknown>).next;

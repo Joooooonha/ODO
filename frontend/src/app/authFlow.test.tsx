@@ -1,5 +1,5 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '../api/queryClient';
@@ -96,6 +96,76 @@ describe('앱을 열 때', () => {
     const { router } = await openApp('/login?next=%2F%2Fevil.com');
     expect(await screen.findByTestId('screen-home')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
+  });
+});
+
+describe('앱을 열 때 서버가 처리하지 못하거나 서버에 닿지 못하면(PR 22 리뷰)', () => {
+  it.each([
+    [
+      '503 SERVER_BUSY',
+      () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 }),
+      '지금 사용하는 사람이 많아요. 잠시 뒤 다시 시도해 주세요',
+    ],
+    [
+      '502(HTML 본문)',
+      () => new HttpResponse('<html>bad gateway</html>', { status: 502 }),
+      '문제가 생겨 처리하지 못했어요. 다시 시도해 주세요',
+    ],
+    ['연결 실패', () => HttpResponse.error(), '인터넷 연결을 확인하고 다시 시도해 주세요'],
+  ])(
+    '%s: 로그인 화면으로 보내지 않고 "불러오지 못했어요"와 원인, 다시 불러오기를 보여 준다',
+    async (_, failure, cause) => {
+      server.use(http.post('/api/auth/refresh', failure));
+      const { router } = await openApp('/teams/7');
+      expect(await screen.findByText('불러오지 못했어요')).toBeInTheDocument();
+      expect(screen.getByText(cause)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/teams/7');
+      expect(screen.queryByTestId('screen-team')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('bottom-nav')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('top-bar')).not.toBeInTheDocument();
+    },
+  );
+
+  it('다시 불러오기를 눌러 갱신에 성공하면 열려던 화면을 연다', async () => {
+    let calls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })
+          : HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800 });
+      }),
+      teamsOk(),
+    );
+    const { router } = await openApp('/teams/7');
+    fireEvent.click(await screen.findByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByTestId('screen-team')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/teams/7');
+    expect(screen.queryByText('불러오지 못했어요')).not.toBeInTheDocument();
+  });
+
+  it('다시 불러왔는데 갱신이 거절되면(401) 그때 로그인 화면으로 보낸다', async () => {
+    let calls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })
+          : HttpResponse.json({ code: 'REFRESH_FAILED' }, { status: 401 });
+      }),
+    );
+    const { router } = await openApp('/teams/7');
+    fireEvent.click(await screen.findByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByTestId('screen-login')).toBeInTheDocument();
+    expect(pathOf(router)).toBe('/login?next=%2Fteams%2F7');
+  });
+
+  it('로그인 화면을 열던 중이면 로그인 화면을 그대로 보여 준다', async () => {
+    server.use(http.post('/api/auth/refresh', () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })));
+    await openApp('/login');
+    expect(await screen.findByTestId('screen-login')).toBeInTheDocument();
+    expect(screen.queryByText('불러오지 못했어요')).not.toBeInTheDocument();
   });
 });
 

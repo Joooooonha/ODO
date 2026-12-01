@@ -7,14 +7,32 @@ import styles from './AppShell.module.css';
 import { BottomNav } from './BottomNav';
 import { navStateOf, teamIdFromPath } from './navigation';
 import { OfflineBanner } from './OfflineBanner';
+import { SessionUnavailable } from './SessionUnavailable';
 import { applyThemeColor } from './screen';
 import { TopBar } from './TopBar';
 
 /** 모든 화면을 감싸는 껍데기: 화면 바탕, 내비게이션, 내용 열 */
 export function AppShell() {
   const status = useSession((state) => state.status);
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // 앱을 열 때 갱신을 확인하지 못했으면 화면 대신 "불러오지 못했어요"를 보여 준다. 로그인 화면은 그대로 보여 준다
+  if (status === 'unavailable' && pathname !== '/login') return <UnavailableShell />;
   // 팀 목록은 로그인한 동안에만 조회한다. 로그아웃 뒤 비운 서버 데이터가 다시 생기지 않게 조회하는 부분을 따로 둔다
   return status === 'authenticated' ? <ShellWithTeams /> : <ShellView teams={undefined} />;
+}
+
+function UnavailableShell() {
+  useEffect(() => {
+    applyThemeColor('white');
+  }, []);
+  return (
+    <div className={styles.shell} data-background="white">
+      <OfflineBanner />
+      <main data-testid="content-column" className={styles.column}>
+        <SessionUnavailable />
+      </main>
+    </div>
+  );
 }
 
 function ShellWithTeams() {

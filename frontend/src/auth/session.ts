@@ -1,47 +1,63 @@
 import { create } from 'zustand';
+import { ApiError, apiErrorOf } from '../api/apiError';
 
 // 로그인 상태. 12_Account_spec.md "로그인 상태 (화면 쪽 규칙)", 설계의 "토큰", "브라우저 저장 위치"
 // - 접근 토큰은 이 모듈의 메모리에만 둔다. 화면에는 로그인 여부와 계정 ID만 알린다.
 // - 갱신 토큰은 HttpOnly 쿠키(ODO_RT)라 JS가 읽지 않는다. 갱신과 로그아웃 요청에 쿠키를 실어 보낸다.
+// - 갱신에서 로그인 만료로 보는 것은 401(REFRESH_FAILED)뿐이다. 5xx와 연결 실패는 서버가 갱신 토큰을 건드리지 않았으므로
+//   로그인 상태를 둔다(PR 22 리뷰).
 
-export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous';
+/**
+ * unknown: 앱을 열 때의 갱신 전
+ * authenticated: 로그인함
+ * anonymous: 로그인하지 않음(갱신이 거절됨, 로그아웃, 만료)
+ * unavailable: 앱을 열 때 갱신을 확인하지 못함(5xx, 연결 실패). 로그인 화면 대신 "불러오지 못했어요"를 보여 준다
+ */
+export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous' | 'unavailable';
 export type SessionEndReason = 'logout' | 'expired';
 
 interface SessionState {
   status: SessionStatus;
   accountId: number | null;
+  /** status가 unavailable일 때 그 원인 */
+  startError: ApiError | null;
 }
 
 /** 화면이 구독하는 로그인 상태 */
-export const useSession = create<SessionState>()(() => ({ status: 'unknown', accountId: null }));
+export const useSession = create<SessionState>()(() => ({ status: 'unknown', accountId: null, startError: null }));
 
 /** 만료 몇 초 전에 미리 갱신할지 */
 const REFRESH_BEFORE_EXPIRY_SECONDS = 60;
-/** 미리 갱신이 연결 문제로 실패하면 다시 시도할 간격 */
-const RETRY_AFTER_NETWORK_ERROR_MS = 30_000;
+/** 미리 갱신이 서버 오류나 연결 실패면 다시 시도할 간격 */
+const RETRY_AFTER_UNAVAILABLE_MS = 30_000;
+
+/** 갱신 결과. rejected는 401(REFRESH_FAILED)뿐이고, 그 밖의 오류는 unavailable이다 */
+export type RefreshResult =
+  | { kind: 'ok'; accessToken: string; expiresIn: number }
+  | { kind: 'rejected' }
+  | { kind: 'unavailable'; error: ApiError };
 
 let accessToken: string | null = null;
 let startPromise: Promise<boolean> | null = null;
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const endListeners = new Set<(reason: SessionEndReason) => void>();
-
-type RefreshResult =
-  { kind: 'ok'; accessToken: string; expiresIn: number } | { kind: 'rejected' } | { kind: 'network' };
 
 function apiUrl(path: string): string {
   return new URL(path, window.location.origin).toString();
 }
 
 async function requestRefresh(): Promise<RefreshResult> {
+  let response: Response;
   try {
-    const response = await fetch(apiUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include' });
-    if (!response.ok) return { kind: 'rejected' };
-    const body = (await response.json()) as { accessToken: string; expiresIn: number };
-    return { kind: 'ok', accessToken: body.accessToken, expiresIn: body.expiresIn };
+    response = await fetch(apiUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include' });
   } catch {
-    return { kind: 'network' };
+    return { kind: 'unavailable', error: new ApiError({ kind: 'network', status: null, code: null }) };
   }
+  if (response.status === 401) return { kind: 'rejected' };
+  if (!response.ok) return { kind: 'unavailable', error: await apiErrorOf(response) };
+  const body = (await response.json()) as { accessToken: string; expiresIn: number };
+  return { kind: 'ok', accessToken: body.accessToken, expiresIn: body.expiresIn };
 }
 
 /** 접근 토큰 본문의 sub(계정 ID)를 읽는다. 서명 확인은 서버가 한다 */
@@ -72,7 +88,7 @@ function scheduleRefresh(delayMs: number) {
 
 function applyToken(token: string, expiresIn: number) {
   accessToken = token;
-  useSession.setState({ status: 'authenticated', accountId: accountIdOf(token) });
+  useSession.setState({ status: 'authenticated', accountId: accountIdOf(token), startError: null });
   scheduleRefresh(Math.max(0, expiresIn - REFRESH_BEFORE_EXPIRY_SECONDS) * 1000);
 }
 
@@ -80,7 +96,7 @@ function endSession(reason: SessionEndReason) {
   const wasAuthenticated = useSession.getState().status === 'authenticated';
   accessToken = null;
   clearTimer();
-  useSession.setState({ status: 'anonymous', accountId: null });
+  useSession.setState({ status: 'anonymous', accountId: null, startError: null });
   if (wasAuthenticated || reason === 'logout') endListeners.forEach((listener) => listener(reason));
 }
 
@@ -96,34 +112,47 @@ export function startSession(): Promise<boolean> {
       applyToken(result.accessToken, result.expiresIn);
       return true;
     }
-    useSession.setState({ status: 'anonymous', accountId: null });
+    if (result.kind === 'rejected') {
+      useSession.setState({ status: 'anonymous', accountId: null, startError: null });
+    } else {
+      useSession.setState({ status: 'unavailable', accountId: null, startError: result.error });
+    }
     return false;
   });
   return startPromise;
 }
 
+/** "불러오지 못했어요"에서 다시 불러오기: 앱을 열 때의 갱신을 다시 부른다 */
+export function retryStartSession(): Promise<boolean> {
+  if (useSession.getState().status === 'unavailable') startPromise = null;
+  return startSession();
+}
+
 /**
  * 쓰는 도중의 갱신(401을 받았을 때, 만료 전 미리). 동시에 여러 번 불러도 갱신은 한 번만 부른다.
- * 서버가 거절하면 로그인 만료로 끝낸다. 연결 문제면 로그인 상태는 두고 나중에 다시 시도한다.
+ * 401이면 로그인 만료로 끝낸다. 5xx나 연결 실패면 로그인 상태는 두고 30초 뒤 다시 시도한다.
  */
-export function refreshAccessToken(): Promise<boolean> {
+export function refreshSession(): Promise<RefreshResult> {
   refreshPromise ??= requestRefresh()
     .then((result) => {
       if (result.kind === 'ok') {
         applyToken(result.accessToken, result.expiresIn);
-        return true;
-      }
-      if (result.kind === 'rejected') {
+      } else if (result.kind === 'rejected') {
         endSession('expired');
       } else if (useSession.getState().status === 'authenticated') {
-        scheduleRefresh(RETRY_AFTER_NETWORK_ERROR_MS);
+        scheduleRefresh(RETRY_AFTER_UNAVAILABLE_MS);
       }
-      return false;
+      return result;
     })
     .finally(() => {
       refreshPromise = null;
     });
   return refreshPromise;
+}
+
+/** refreshSession의 결과를 성공 여부로만 돌려준다 */
+export async function refreshAccessToken(): Promise<boolean> {
+  return (await refreshSession()).kind === 'ok';
 }
 
 /** 갱신한 토큰으로 다시 보낸 요청도 401이면 로그인 만료로 끝낸다 */
@@ -155,5 +184,5 @@ export function resetSession(): void {
   refreshPromise = null;
   clearTimer();
   endListeners.clear();
-  useSession.setState({ status: 'unknown', accountId: null });
+  useSession.setState({ status: 'unknown', accountId: null, startError: null });
 }
