@@ -14,6 +14,7 @@ import { SelectField } from '../ui/form/SelectField';
 import { TextArea } from '../ui/form/TextArea';
 import { TextField } from '../ui/form/TextField';
 import { TimeField } from '../ui/form/TimeField';
+import { timeValue } from '../ui/form/timeValue';
 import { ToggleField } from '../ui/form/ToggleField';
 import { showToast } from '../ui/toast';
 import styles from './ComponentGallery.module.css';
@@ -30,7 +31,7 @@ const schema = z.object({
     .refine((value) => value !== null, '곡을 골라 주세요'),
   vote: z.string().nullable(),
   date: z.string(),
-  time: z.string(),
+  time: timeValue,
   duration: z.number(),
   voting: z.boolean(),
   member: z.boolean(),

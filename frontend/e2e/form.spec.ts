@@ -32,6 +32,24 @@ test.describe('휴대폰(375px)', () => {
     expect(scrolls).toBe(true);
   });
 
+  test('화면 너비가 바뀌어 줄바꿈이 달라지면 여러 줄 입력칸 높이도 맞춘다(PR 26 리뷰)', async ({ page }) => {
+    await page.goto('/dev/components');
+    const memo = page.getByRole('textbox', { name: '메모' });
+    await memo.fill('가'.repeat(100));
+    const height = async () => Math.round((await boxOf(memo)).height);
+    const scrolls = () => memo.evaluate((el) => el.scrollHeight > el.clientHeight);
+    const narrow = await height();
+    expect(await scrolls()).toBe(false);
+
+    await page.setViewportSize({ width: 740, height: 812 });
+    await expect.poll(height).toBeLessThan(narrow);
+    expect(await scrolls()).toBe(false);
+
+    await page.setViewportSize(MOBILE);
+    await expect.poll(height).toBe(narrow);
+    expect(await scrolls()).toBe(false);
+  });
+
   test('입력칸에 포커스가 가면 테두리가 2px 진한 색이 되고, 오류면 2px 오류 색이다', async ({ page }) => {
     await page.goto('/dev/components');
     const title = page.getByRole('textbox', { name: '제목' });

@@ -5,6 +5,7 @@ import { renderForm } from '../../test/renderForm';
 import { DateField } from './DateField';
 import { DurationField } from './DurationField';
 import { TimeField } from './TimeField';
+import { timeValue } from './timeValue';
 
 // DESIGN.md 6번 "날짜와 시각 입력": 날짜는 브라우저 기본 날짜 입력, 시각은 시와 분 고르기 칸 두 개(12시간 표기, 10분 단위),
 // 연습 시간은 고르기 칸 하나(30분 ~ 24시간)
@@ -71,6 +72,41 @@ describe('시각', () => {
     fireEvent.change(screen.getByRole('combobox', { name: '시' }), { target: { value: '9' } });
     fireEvent.change(screen.getByRole('combobox', { name: '분' }), { target: { value: '50' } });
     expect(await submitAndGet(onSubmit)).toEqual({ time: '09:50' });
+  });
+});
+
+describe('고르지 않은 시각(PR 26 리뷰)', () => {
+  const schema = z.object({ time: timeValue });
+
+  function renderEmpty() {
+    return renderForm(schema, { time: '' }, <TimeField name="time" label="시작 시각" />);
+  }
+
+  it('분을 먼저 고르면 시는 비어 있고, 저장하면 "시를 골라 주세요"를 보여 주며 넘기지 않는다', async () => {
+    const { onSubmit } = renderEmpty();
+    fireEvent.change(screen.getByRole('combobox', { name: '분' }), { target: { value: '30' } });
+    expect(screen.getByRole('combobox', { name: '시' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: '분' })).toHaveDisplayValue('30분');
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('시를 골라 주세요');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('combobox', { name: '시' }), { target: { value: '19' } });
+    expect(await submitAndGet(onSubmit)).toEqual({ time: '19:30' });
+  });
+
+  it('시를 먼저 고르면 분은 00분으로 채운다', async () => {
+    const { onSubmit } = renderEmpty();
+    fireEvent.change(screen.getByRole('combobox', { name: '시' }), { target: { value: '19' } });
+    expect(screen.getByRole('combobox', { name: '분' })).toHaveDisplayValue('00분');
+    expect(await submitAndGet(onSubmit)).toEqual({ time: '19:00' });
+  });
+
+  it('아무것도 고르지 않고 저장하면 "시를 골라 주세요"를 보여 준다', async () => {
+    const { onSubmit } = renderEmpty();
+    fireEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('시를 골라 주세요');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 
