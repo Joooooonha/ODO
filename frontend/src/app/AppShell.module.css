@@ -1,0 +1,43 @@
+.shell {
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+
+.shell[data-background='gray'] {
+  background: var(--color-bg-subtle);
+}
+
+/* 하단 내비게이션이 있으면 마지막 내용이 가리지 않게 띄운다(DESIGN.md 4번 "화면 아래") */
+.shell[data-bottom-nav] {
+  padding-bottom: calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .shell[data-bottom-nav] {
+    padding-bottom: var(--space-6);
+  }
+}
+
+/* 휴대폰: 화면 좌우 여백 16px. 태블릿과 PC: 가운데 최대 640px 열(DESIGN.md 7번) */
+.column {
+  margin-inline: var(--page-gutter);
+}
+
+@media (min-width: 768px) {
+  .column {
+    max-width: var(--layout-content-width);
+    margin-inline: auto;
+  }
+}
+
+/* 영상 상세: 휴대폰은 화면 좌우 끝까지, PC는 가운데 최대 1200px(DESIGN.md 6번 "영상 플레이어", 7번) */
+.wide {
+  margin-inline: 0;
+}
+
+@media (min-width: 1024px) {
+  .wide {
+    max-width: var(--layout-wide-width);
+    margin-inline: auto;
+  }
+}
