@@ -7,8 +7,38 @@
 \set QUIET on
 \set ON_ERROR_STOP on
 
--- 섞여 있으면 여기서 멈추고 아무것도 지우지 않는다.
+-- 섞여 있으면 여기서 멈추고 아무것도 바꾸지 않는다.
 SELECT loadtest.check_not_mixed();
+
+-- 단계마다 걸린 시간을 출력한다.
+\timing on
+
+-- 임시 인덱스. 부모 행을 지울 때마다 PostgreSQL은 그 행을 가리키는 자식 행이 있는지 찾는다(FK 확인과 연쇄 삭제).
+-- 아래 칼럼에는 인덱스가 없거나 조건이 붙은 부분 인덱스뿐이라 매번 테이블 전체를 훑는다. 측정 규모에서는 지우기가 몇 시간이 된다(PR #20 리뷰).
+-- 운영 기능의 삭제 경로에는 필요 없는 인덱스라(1차에는 팀 삭제와 탈퇴가 없다) 지우는 동안만 두고 끝에 없앤다.
+-- CONCURRENTLY로 만들어 실제 사용자의 쓰기를 막지 않는다. 지난 실행이 남긴 실패한(invalid) 인덱스는 먼저 지운다.
+SELECT format('DROP INDEX CONCURRENTLY IF EXISTS %s', i.indexrelid::regclass)
+FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+WHERE c.relname LIKE 'loadtest\_tmp\_%' AND NOT i.indisvalid
+\gexec
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_video_performance ON practice_video (performance_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_video_song ON practice_video (song_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_video_uploader ON practice_video (uploader_account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_song_performance ON song (performance_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_song_director ON song (director_account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_join_request_team ON join_request (team_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_join_request_account ON join_request (account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_room_team ON practice_room (team_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_schedule_room ON schedule (practice_room_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_notification_team ON notification (team_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_notification_actor ON notification (actor_account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_vote_request_account ON vote_request (account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_refresh_token_account ON refresh_token (account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_performance_member_account ON performance_member (account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_view_account ON practice_video_view (account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_thread_account ON practice_video_thread (created_by_account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_comment_account ON practice_video_comment (author_account_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS loadtest_tmp_participant_account ON schedule_participant (account_id);
 
 -- 4. 팀을 100개씩 지운다. 묶음마다 영상 → 공연 → 일정 → 팀 순서다(loadtest.delete_teams의 주석).
 -- 팀원, 입장 요청, 공연, 명단, 곡, 영상, 시청 기록, 코멘트, 일정, 참여자, 연습실, 알림이 지워진다.
@@ -71,8 +101,12 @@ JOIN (VALUES ('account', (SELECT count(*) FROM account)),
   ON now_counts.table_name = r.table_name
 ORDER BY r.table_name;
 
--- 6(이어서). 표시와 기록을 지운다.
+-- 6(이어서). 표시와 기록, 임시 인덱스를 지운다. 지난 실행이 남긴 것도 이름으로 찾아 함께 지운다.
 DROP SCHEMA loadtest CASCADE;
+SELECT format('DROP INDEX CONCURRENTLY IF EXISTS %s', i.indexrelid::regclass)
+FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+WHERE c.relname LIKE 'loadtest\_tmp\_%'
+\gexec
 
 -- 7. 지운 공간을 정리하고 통계를 실제 데이터 기준으로 되돌린다.
 VACUUM ANALYZE;

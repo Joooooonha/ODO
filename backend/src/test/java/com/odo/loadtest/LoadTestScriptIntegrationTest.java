@@ -515,6 +515,20 @@ class LoadTestScriptIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("지운 뒤 임시 인덱스(loadtest_tmp_)가 남지 않는다. 지난 실행이 남긴 것도 지운다")
+		void dropsTemporaryIndexes() throws Exception {
+			assertSucceeded(seed());
+			// 지난 실행이 중간에 멈춰 남긴 임시 인덱스
+			jdbc.execute("CREATE INDEX loadtest_tmp_leftover ON account (name)");
+			assertSucceeded(psql("cleanup_prepare.sql", Map.of("out_dir", OUT_DIR)));
+
+			assertSucceeded(psql("cleanup.sql", Map.of()));
+
+			assertThat(count("SELECT count(*) FROM pg_indexes WHERE indexname LIKE 'loadtest\\_tmp\\_%'")).isZero();
+			assertThat(counts()).isEqualTo(realCounts);
+		}
+
+		@Test
 		@DisplayName("실제 계정이 측정용 팀의 팀원이면 멈추고 아무것도 지우지 않는다")
 		void stopsWhenRealAccountInMeasurementTeam() throws Exception {
 			assertSucceeded(seed());
