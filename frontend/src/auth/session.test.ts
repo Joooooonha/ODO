@@ -134,13 +134,13 @@ describe('미리 갱신이 서버 오류나 연결 실패일 때(PR 22 리뷰)',
   it.each([
     ['503 SERVER_BUSY', () => HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 })],
     ['502(HTML 본문)', () => new HttpResponse('<html>bad gateway</html>', { status: 502 })],
-  ])('%s이면 로그인 상태를 두고 30초 뒤 다시 시도한다', async (_, failure) => {
+  ])('%s이면 로그인 상태를 두고 3초 뒤 다시 시도하고, 그것도 실패하면 30초 뒤 다시 시도한다', async (_, failure) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     let calls = 0;
     server.use(
       http.post('/api/auth/refresh', () => {
         calls += 1;
-        if (calls === 2) return failure();
+        if (calls === 2 || calls === 3) return failure();
         return HttpResponse.json({ accessToken: testAccessToken(42, 1800 - calls), expiresIn: 1800 });
       }),
     );
@@ -155,11 +155,80 @@ describe('미리 갱신이 서버 오류나 연결 실패일 때(PR 22 리뷰)',
     expect(getAccessToken()).not.toBeNull();
     expect(ended).toEqual([]);
 
-    // 30초 뒤 다시 시도한다
-    await vi.advanceTimersByTimeAsync(30_000 - 1);
+    // 첫 재시도는 3초 뒤(서버의 유예 10초 안). 이것도 실패한다
+    await vi.advanceTimersByTimeAsync(3_000 - 1);
     expect(calls).toBe(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(calls).toBe(3);
+    expect(useSession.getState().status).toBe('authenticated');
+
+    // 그다음 재시도는 30초 뒤
+    await vi.advanceTimersByTimeAsync(30_000 - 1);
+    expect(calls).toBe(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toBe(4);
+    expect(useSession.getState().status).toBe('authenticated');
+    expect(ended).toEqual([]);
+  });
+
+  it('갱신 토큰을 바꾼 뒤 응답만 유실돼도, 서버의 유예 10초 안에 다시 시도해 로그인 상태를 지킨다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    // 서버 흉내: 갱신 토큰을 바꾼 시각을 기억하고, 그 뒤 10초가 지나 옛 토큰이 오면 도난으로 보고 401을 준다(동시 갱신, 도난 탐지)
+    let calls = 0;
+    let rotatedAt: number | null = null;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        if (calls === 2) {
+          rotatedAt = Date.now();
+          return HttpResponse.error();
+        }
+        if (rotatedAt !== null && Date.now() - rotatedAt > 10_000) {
+          return HttpResponse.json({ code: 'REFRESH_FAILED' }, { status: 401 });
+        }
+        return HttpResponse.json({ accessToken: testAccessToken(42, 1800 - calls), expiresIn: 1800 });
+      }),
+    );
+    await startSession();
+    const ended: string[] = [];
+    onSessionEnd((reason) => ended.push(reason));
+
+    // 만료 1분 전: 서버는 토큰을 바꿨지만 응답이 끊긴다
+    await vi.advanceTimersByTimeAsync((1800 - 60) * 1000);
+    expect(calls).toBe(2);
+
+    // 다시 시도가 유예 10초 안에 닿아 정상으로 갱신된다
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls).toBe(3);
+    expect(useSession.getState()).toMatchObject({ status: 'authenticated', accountId: 42 });
+    expect(ended).toEqual([]);
+  });
+
+  it('갱신에 성공하면 다음 실패의 첫 재시도는 다시 3초 뒤다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let calls = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        calls += 1;
+        // 2번째와 3번째(30초 간격까지 간 뒤)는 실패, 4번째는 성공, 5번째는 다시 실패
+        if (calls === 2 || calls === 3 || calls === 5)
+          return HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 });
+        return HttpResponse.json({ accessToken: testAccessToken(42, 1800 - calls), expiresIn: 1800 });
+      }),
+    );
+    await startSession();
+
+    await vi.advanceTimersByTimeAsync((1800 - 60) * 1000); // 2번째: 실패
+    await vi.advanceTimersByTimeAsync(3_000); // 3번째: 실패
+    await vi.advanceTimersByTimeAsync(30_000); // 4번째: 성공
+    expect(calls).toBe(4);
+
+    await vi.advanceTimersByTimeAsync((1800 - 60) * 1000); // 5번째: 실패
+    expect(calls).toBe(5);
+    await vi.advanceTimersByTimeAsync(3_000 - 1);
+    expect(calls).toBe(5);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toBe(6);
     expect(useSession.getState().status).toBe('authenticated');
   });
 });
