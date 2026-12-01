@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '../api/queryClient';
-import { getAccessToken, logout } from '../auth/session';
+import { expireSession, getAccessToken, logout, startSession } from '../auth/session';
 import { rememberTeam } from '../team/currentTeam';
 import { server } from '../test/server';
 import { testAccessToken } from '../test/tokens';
@@ -260,5 +260,20 @@ describe('지금 팀', () => {
     await openApp('/teams/7/performances');
     const slot = await screen.findByTestId('team-switch-slot');
     await waitFor(() => expect(within(slot).getByRole('button')).toHaveTextContent('블랙홀'));
+  });
+});
+
+describe('입력 중에 로그인이 끝남', () => {
+  it('"쓰던 내용을 버릴까요?"를 묻지 않고 로그인 화면으로 간다', async () => {
+    server.use(refreshOk, teamsOk());
+    await startSession();
+    // 입력 중인 화면으로는 부품 확인 화면의 폼(LeaveGuard가 있다)을 쓴다
+    const { router } = await openApp('/dev/components');
+    fireEvent.change(await screen.findByLabelText('제목'), { target: { value: '후렴 연습' } });
+
+    await act(async () => expireSession());
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });

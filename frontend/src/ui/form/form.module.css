@@ -1,0 +1,346 @@
+/* DESIGN.md 4번 "쓰는 곳": 라벨과 칸 8px, 칸과 아래 문구 4px, 칸 묶음 사이 24px */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.field + .field {
+  margin-top: var(--space-6);
+}
+
+.label {
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+}
+
+.below {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-1) - var(--space-2));
+}
+
+.below:empty {
+  display: none;
+}
+
+.error {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--color-danger-text);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.errorIcon {
+  flex: none;
+  margin-top: calc(var(--space-1) / 2);
+}
+
+.count {
+  margin-inline-start: auto;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-limit] {
+  color: var(--color-danger-text);
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+/* 6번 "입력칸". 테두리가 2px로 바뀌어도 안쪽 여백을 1px 줄여 칸과 글자가 밀리지 않게 한다 */
+.control {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-input-size);
+  line-height: var(--text-input-line-height);
+  font-weight: var(--text-input-weight);
+}
+
+.control::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.control:focus,
+.control[data-popup-open] {
+  padding-inline: calc(var(--space-4) - 1px);
+  border: 2px solid var(--color-text);
+  outline: none;
+}
+
+.control[aria-invalid='true'] {
+  padding-inline: calc(var(--space-4) - 1px);
+  border: 2px solid var(--color-danger);
+}
+
+.inputWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.control[data-unit] {
+  padding-inline-end: var(--space-10);
+}
+
+.unit {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+/* 여러 줄: 3줄에서 8줄까지(줄 높이 × 줄 수 + 위아래 여백 + 테두리) */
+.textarea {
+  height: auto;
+  max-height: calc(var(--text-input-line-height) * 8em + var(--space-3) * 2 + 2px);
+  padding-block: var(--space-3);
+  overflow-y: auto;
+  resize: none;
+}
+
+.textarea:focus,
+.textarea[aria-invalid='true'] {
+  padding-block: calc(var(--space-3) - 1px);
+}
+
+input[type='date'].control {
+  display: block;
+  appearance: none;
+  text-align: start;
+}
+
+.select {
+  appearance: none;
+  padding-inline-end: var(--space-10);
+  cursor: pointer;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.pair {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* 목록에서 고르기 */
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: start;
+  cursor: pointer;
+}
+
+.triggerValue,
+.triggerPlaceholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triggerPlaceholder {
+  color: var(--color-text-tertiary);
+}
+
+.popover {
+  min-width: var(--anchor-width);
+  max-height: var(--available-height);
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.option:last-child {
+  border-bottom: 0;
+}
+
+.popover .option {
+  padding-inline: var(--space-4);
+  outline: none;
+}
+
+.popover .option[data-highlighted] {
+  background: var(--color-bg-subtle);
+}
+
+/* 선택 버튼: 고른 것은 흰 바탕, 2px 진한 테두리, 체크 아이콘. 검정으로 채우지 않는다 */
+.choices {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.choice {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 48px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: var(--text-body-strong-size);
+  line-height: var(--text-body-strong-line-height);
+  font-weight: var(--text-body-strong-weight);
+  cursor: pointer;
+}
+
+.choice[data-checked] {
+  border-color: var(--color-text);
+  background: var(--color-bg);
+}
+
+/* 체크박스와 토글: 누를 수 있는 영역 44px 이상 */
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.toggleBetween {
+  justify-content: space-between;
+}
+
+.checkbox,
+.switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 44px;
+  margin-inline-start: calc(var(--space-3) * -1);
+}
+
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-inverse-text);
+}
+
+.checkbox[aria-checked='true'] .box {
+  border-color: var(--color-inverse-bg);
+  background: var(--color-inverse-bg);
+}
+
+.switch {
+  width: 52px;
+}
+
+.track {
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  padding: calc(var(--space-1) / 2);
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.switch[aria-checked='true'] .track {
+  background: var(--color-inverse-bg);
+}
+
+.switch[aria-checked='true'] .thumb {
+  transform: translateX(20px);
+}
+
+/* 파일 고르기 */
+.file {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileSize {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,60 @@
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) var(--page-gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+}
+
+.bar > * {
+  width: 100%;
+}
+
+/* 하단 내비게이션이 있으면 그 위에 둔다 */
+:global(:root):has(:global([data-bottom-nav])) .bar {
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding-bottom: var(--space-3);
+}
+
+/* 태블릿: 버튼을 내용 열 너비로 */
+@media (min-width: 768px) {
+  .bar > * {
+    max-width: var(--layout-content-width);
+  }
+}
+
+/* 마지막 내용이 버튼에 가리지 않게 띄운다(DESIGN.md 4번 "화면 아래") */
+:global(body):has(.bar) {
+  padding-bottom: calc(48px + var(--space-3) * 2 + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+/* PC: 내용 열 안에 둔다 */
+@media (min-width: 1024px) {
+  .bar,
+  :global(:root):has(:global([data-bottom-nav])) .bar {
+    position: static;
+    padding: 0;
+    background: transparent;
+  }
+
+  .bar[data-screen='white'] {
+    margin-top: var(--space-6);
+  }
+
+  .bar[data-screen='gray'] {
+    justify-content: flex-end;
+    margin-bottom: var(--space-3);
+  }
+
+  .bar[data-screen='gray'] > * {
+    width: auto;
+  }
+
+  :global(body):has(.bar) {
+    padding-bottom: 0;
+  }
+}

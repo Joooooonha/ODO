@@ -27,6 +27,22 @@
   }
 }
 
+/* 아래 고정 주요 버튼이 있으면 그 위(버튼 48px + 위아래 --space-3) */
+:root:has([data-bottom-action]) .viewport {
+  --toast-offset: calc(48px + var(--space-3) * 3 + env(safe-area-inset-bottom));
+}
+
+:root:has([data-bottom-nav]):has([data-bottom-action]) .viewport {
+  --toast-offset: calc(var(--nav-height) + 48px + var(--space-3) * 3 + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  :root:has([data-bottom-action]) .viewport,
+  :root:has([data-bottom-nav]):has([data-bottom-action]) .viewport {
+    --toast-offset: var(--space-3);
+  }
+}
+
 @media (min-width: 768px) {
   .viewport {
     right: 50%;
