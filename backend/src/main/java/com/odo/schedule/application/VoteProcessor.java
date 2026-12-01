@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -18,6 +19,9 @@ import com.odo.schedule.domain.entity.VoteRequest;
 import com.odo.schedule.domain.repository.ScheduleParticipantRepository;
 import com.odo.schedule.domain.repository.ScheduleRepository;
 import com.odo.schedule.domain.repository.VoteRequestRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,6 +37,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 처리 중에 서버가 죽으면 둘 다 롤백되고 다음 폴링에서 다시 처리된다.
  * <p>
  * 꺼낸 요청은 꺼낼 때의 최신 상태(정원, 마감, 참여자 상태)로 판단한다. 팀장의 조작도 같은 일정 행 잠금을 쓴다.
+ * <p>
+ * 일정의 트랜잭션이 커밋된 뒤에 지표를 남긴다(13_LoadTest_spec.md의 "백엔드 적용: 계측"의 S2). 도착부터 처리까지 걸린 시간을
+ * 결과별로(odo.vote.processing.delay), 역전된 요청 수를(odo.vote.reordered) 센다. 롤백된 요청은 다음 폴링에서 다시 처리될 때 센다.
  */
 @Service
 public class VoteProcessor {
@@ -54,15 +61,23 @@ public class VoteProcessor {
 
 	private final TransactionTemplate transactionTemplate;
 
+	private final MeterRegistry meterRegistry;
+
+	private final Counter reorderedCounter;
+
 	public VoteProcessor(VoteRequestRepository voteRequestRepository, ScheduleRepository scheduleRepository,
 			ScheduleParticipantRepository participantRepository, VoteProperties properties, Clock clock,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, MeterRegistry meterRegistry) {
 		this.voteRequestRepository = voteRequestRepository;
 		this.scheduleRepository = scheduleRepository;
 		this.participantRepository = participantRepository;
 		this.properties = properties;
 		this.clock = clock;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
+		this.meterRegistry = meterRegistry;
+		this.reorderedCounter = Counter.builder("odo.vote.reordered")
+			.description("앞서 처리한 요청보다 이른 도착 시각으로 늦게 처리된 투표 요청 수")
+			.register(meterRegistry);
 	}
 
 	/** 지금 처리할 때가 된 요청의 기준(지금 − W). 도착 시각이 이 값 이하인 요청을 처리한다. "지금"은 이 서버의 시계다. */
@@ -84,8 +99,11 @@ public class VoteProcessor {
 		int processed = 0;
 		for (Long scheduleId : voteRequestRepository.findDueScheduleIds(cutoff, MAX_SCHEDULES_PER_POLL)) {
 			try {
-				Integer count = transactionTemplate.execute(status -> processSchedule(scheduleId, cutoff, now));
-				processed += count == null ? 0 : count;
+				List<VoteRequest> done = transactionTemplate.execute(status -> processSchedule(scheduleId, cutoff, now));
+				if (done != null) {
+					done.forEach(request -> record(request, now));
+					processed += done.size();
+				}
 			}
 			catch (RuntimeException ex) {
 				log.error("투표 요청을 처리하지 못했다. 다음 폴링에서 다시 처리한다: scheduleId={}", scheduleId, ex);
@@ -116,16 +134,29 @@ public class VoteProcessor {
 			.orElse(pollInterval);
 	}
 
-	private int processSchedule(long scheduleId, Instant cutoff, Instant now) {
+	/** 처리한(커밋된) 요청 하나의 지표. 결과 라벨은 confirmed, full, invalid다. */
+	private void record(VoteRequest request, Instant now) {
+		Timer.builder("odo.vote.processing.delay")
+			.description("투표 요청의 도착부터 처리까지 걸린 시간")
+			.tag("result", request.getStatus().name().toLowerCase(Locale.ROOT))
+			.register(meterRegistry)
+			.record(Duration.between(request.getArrivedAt(), now));
+		if (request.isReordered()) {
+			reorderedCounter.increment();
+		}
+	}
+
+	/** 처리한 요청 목록을 돌려준다. */
+	private List<VoteRequest> processSchedule(long scheduleId, Instant cutoff, Instant now) {
 		Optional<Schedule> locked = scheduleRepository.lockByIdSkipLocked(scheduleId);
 		if (locked.isEmpty()) {
 			// 잠그지 못했다. 행이 있으면 다른 트랜잭션이 처리 중이므로 건너뛰고, 없으면 삭제된 일정이다.
-			return scheduleRepository.existsById(scheduleId) ? 0 : invalidateDeleted(scheduleId, cutoff, now);
+			return scheduleRepository.existsById(scheduleId) ? List.of() : invalidateDeleted(scheduleId, cutoff, now);
 		}
 		Schedule schedule = locked.get();
 		List<VoteRequest> due = voteRequestRepository.findDue(scheduleId, cutoff);
 		if (due.isEmpty()) {
-			return 0;
+			return List.of();
 		}
 		Map<Long, ScheduleParticipant> participants = participantRepository
 			.findAllByScheduleIdOrderByAccountIdAsc(scheduleId)
@@ -144,7 +175,7 @@ public class VoteProcessor {
 			confirmed += apply(schedule, participants.get(request.getAccountId()), request, confirmed, reordered, now);
 			schedule.recordProcessedArrival(request.getArrivedAt());
 		}
-		return due.size();
+		return due;
 	}
 
 	/**
@@ -199,10 +230,10 @@ public class VoteProcessor {
 	 * 삭제된 일정의 대기 요청을 모두 무효(SCHEDULE_NOT_FOUND)로 끝낸다. 일정 행이 없어 일정 행 잠금으로 차례를 정할 수 없으므로
 	 * 요청 행을 SKIP LOCKED로 잠가, 다른 작업자가 같은 요청을 함께 처리하지 않게 한다.
 	 */
-	private int invalidateDeleted(long scheduleId, Instant cutoff, Instant now) {
+	private List<VoteRequest> invalidateDeleted(long scheduleId, Instant cutoff, Instant now) {
 		List<VoteRequest> due = voteRequestRepository.lockDueSkipLocked(scheduleId, cutoff);
 		due.forEach(request -> request.completeAsInvalid(VoteInvalidReason.SCHEDULE_NOT_FOUND, false, now));
-		return due.size();
+		return due;
 	}
 
 }

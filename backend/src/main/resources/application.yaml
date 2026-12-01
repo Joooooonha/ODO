@@ -30,6 +30,60 @@ management:
       # 상태(UP, DOWN)만 준다
       show-components: never
       show-details: never
+  # 지표, 추적, 로그를 OTLP로 Grafana Cloud에 보낸다. 13_LoadTest_spec.md의 "백엔드 적용: 계측".
+  # ODO_OTLP_ENABLED가 없으면 셋 다 보내지 않는다(로컬, 테스트). 주소는 Grafana Cloud의 OTLP 주소(…/otlp)이고, 신호마다 경로를 붙인다.
+  otlp:
+    metrics:
+      export:
+        enabled: ${ODO_OTLP_ENABLED:false}
+        url: ${ODO_OTLP_ENDPOINT:}/v1/metrics
+        headers:
+          Authorization: ${ODO_OTLP_AUTHORIZATION:}
+        # 무료 등급은 시계열당 분당 점 1개라 60초마다 보낸다(13 spec의 "지표")
+        step: 60s
+  tracing:
+    export:
+      otlp:
+        enabled: ${ODO_OTLP_ENABLED:false}
+    sampling:
+      # 평소 1%, 측정 때 10%, 기준선(S0) 때 100%
+      probability: ${ODO_TRACE_SAMPLING:0.01}
+  logging:
+    export:
+      otlp:
+        enabled: ${ODO_OTLP_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${ODO_OTLP_ENDPOINT:}/v1/traces
+          headers:
+            Authorization: ${ODO_OTLP_AUTHORIZATION:}
+    logging:
+      export:
+        otlp:
+          endpoint: ${ODO_OTLP_ENDPOINT:}/v1/logs
+          headers:
+            Authorization: ${ODO_OTLP_AUTHORIZATION:}
+    resource-attributes:
+      # 파드를 구분한다. service.name은 spring.application.name(odo)이다
+      service.instance.id: ${HOSTNAME:local}
+  metrics:
+    distribution:
+      # 응답 시간 분포의 구간. 칸 하나가 시계열 하나라 10개로 둔다. SLO가 정해지면 합격선이 칸 경계에 오게 고친다
+      slo:
+        http.server.requests: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+        hikaricp.connections.acquire: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+        odo.notification.write: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+        odo.notification.delivery.delay: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+        odo.notification.detector.poll: 5ms,10ms,25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s
+        # 도착부터 처리까지는 늘 W(4초) 이상이라 4초 근처를 촘촘히 본다
+        odo.vote.processing.delay: 4s,4100ms,4250ms,4500ms,5s,6s,8s,10s
+
+# 연결 얻기와 쿼리를 추적 구간으로 만든다(datasource-micrometer). 결과 집합 읽기는 구간을 만들지 않는다.
+# 쿼리 지표는 ObservabilityConfiguration에서 막는다
+jdbc:
+  includes: connection,query
 
 spring:
   application:

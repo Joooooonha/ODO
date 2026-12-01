@@ -1,5 +1,7 @@
 package com.odo.notification.application.stream;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -8,6 +10,8 @@ import com.odo.notification.application.NotificationViewAssembler;
 import com.odo.notification.application.dto.NotificationResult;
 import com.odo.notification.domain.entity.Notification;
 import com.odo.notification.domain.repository.NotificationRepository;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -19,6 +23,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * 순번이 늘어난 계정의 새 알림을 읽어 그 계정의 연결로 보낸다. 11_Notification_spec.md의 "서버 사이 전달"과 "연결: SSE".
  * 감지기는 "이 계정의 마지막 순번은 몇이다"만 알려 주고, 읽고 보내는 일은 여기서 한다. 감지 방식을 바꿔도 이 클래스는 그대로다.
  * 감지기의 스레드에서 돈다.
+ * <p>
+ * 지표(13_LoadTest_spec.md의 "백엔드 적용: 계측"의 N3): 알림을 만든 시각부터 이 서버가 연결로 보낸 시각까지(odo.notification.delivery.delay).
+ * 서버 안의 전달 지연이다. 알림을 만든 서버와 보낸 서버가 다르면 두 서버의 시계 차이가 섞인다(chrony로 1ms 아래).
  */
 @Component
 public class NotificationStreamDispatcher {
@@ -35,10 +42,14 @@ public class NotificationStreamDispatcher {
 
 	private final TransactionTemplate readOnly;
 
+	private final Clock clock;
+
+	private final Timer deliveryDelay;
+
 	public NotificationStreamDispatcher(NotificationStreamRegistry registry,
 			NotificationRepository notificationRepository, NotificationViewAssembler viewAssembler,
 			NotificationStreamDataMapper dataMapper, NotificationProperties properties,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, Clock clock, MeterRegistry meterRegistry) {
 		this.registry = registry;
 		this.notificationRepository = notificationRepository;
 		this.viewAssembler = viewAssembler;
@@ -46,6 +57,10 @@ public class NotificationStreamDispatcher {
 		this.properties = properties;
 		this.readOnly = new TransactionTemplate(transactionManager);
 		this.readOnly.setReadOnly(true);
+		this.clock = clock;
+		this.deliveryDelay = Timer.builder("odo.notification.delivery.delay")
+			.description("알림을 만든 시각부터 연결로 보낸 시각까지")
+			.register(meterRegistry);
 	}
 
 	/** 감지기가 읽은 계정별 마지막 순번. 연결에 보낸 순번보다 큰 계정만 보낸다. */
@@ -112,6 +127,7 @@ public class NotificationStreamDispatcher {
 				registry.remove(connection);
 				return false;
 			}
+			deliveryDelay.record(Duration.between(result.createdAt(), clock.instant()));
 			connection.advanceTo(result.seq());
 		}
 		return true;
