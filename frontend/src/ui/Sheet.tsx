@@ -15,19 +15,32 @@ interface SheetProps {
   footer?: ReactNode;
   /** 시트 안의 다음 단계일 때: 왼쪽 위 뒤로 버튼을 누르면 앞 단계로 내용을 바꾼다(새 시트를 띄우지 않는다) */
   onBack?: () => void;
+  /** 열리거나 닫히는 움직임이 다 끝났을 때 */
+  onOpenChangeComplete?: (open: boolean) => void;
+  /** 닫으면 포커스를 연 요소로 돌려놓을지. 연 쪽이 직접 포커스를 옮길 때(더 보기 메뉴)만 끈다 */
+  returnFocus?: boolean;
 }
 
 /**
  * 내용을 담는 층. 휴대폰은 아래에서 올라오는 시트, PC는 화면 가운데 대화상자다(모양은 CSS가 화면 너비로 바꾼다).
  * DESIGN.md 6번 "시트와 대화상자"
  */
-export function Sheet({ open, onOpenChange, title, children, footer, onBack }: SheetProps) {
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+  footer,
+  onBack,
+  onOpenChangeComplete,
+  returnFocus = true,
+}: SheetProps) {
   const opener = useOpener(open);
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+    <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)} onOpenChangeComplete={onOpenChangeComplete}>
       <Dialog.Portal>
         <Dialog.Backdrop data-testid="overlay-backdrop" className={styles.backdrop} />
-        <Dialog.Popup className={styles.sheet} finalFocus={opener}>
+        <Dialog.Popup className={styles.sheet} finalFocus={returnFocus ? opener : false}>
           <div data-testid="sheet-handle" aria-hidden="true" className={styles.handle} />
           <div className={styles.header}>
             {onBack && <IconButton label="뒤로" icon={ArrowLeft} onClick={onBack} />}

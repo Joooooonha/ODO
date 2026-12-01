@@ -64,6 +64,23 @@ test.describe('휴대폰(375px)', () => {
     expect(Math.round(box.width)).toBe(MOBILE.width - 32);
   });
 
+  test('더 보기에서 "삭제"를 누르면 확인 대화상자의 "취소"에 포커스가 가고, 닫으면 "더 보기"로 돌아간다(PR 25 리뷰)', async ({
+    page,
+  }) => {
+    await page.goto('/dev/components');
+    const more = page.getByRole('button', { name: '더 보기' });
+    await more.click();
+    await page.getByRole('dialog', { name: '더 보기' }).getByRole('button', { name: '삭제' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const cancel = dialog.getByRole('button', { name: '취소' });
+    await expect(cancel).toBeFocused();
+    await page.waitForTimeout(500); // 시트가 닫히는 움직임이 끝난 뒤에도 그대로인지
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(more).toBeFocused();
+  });
+
   test('아이콘 버튼과 글자 버튼의 터치 영역은 44px 이상이다', async ({ page }) => {
     await page.goto('/dev/components');
     const icon = await boxOf(page.getByRole('button', { name: '더 보기' }));
@@ -105,6 +122,26 @@ test.describe('PC(1280px)', () => {
     expect(menuBox.width).toBeGreaterThanOrEqual(200);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
+  });
+
+  test('키보드로 더 보기에서 "삭제"를 고르면 "취소"에 포커스가 가고, "취소"로 닫으면 "더 보기"로 돌아간다(PR 25 리뷰)', async ({
+    page,
+  }) => {
+    await page.goto('/dev/components');
+    const more = page.getByRole('button', { name: '더 보기' });
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.getByRole('menuitem', { name: '삭제' }).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog');
+    const cancel = dialog.getByRole('button', { name: '취소' });
+    await expect(cancel).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter'); // "취소"
+    await expect(dialog).toHaveCount(0);
+    await expect(more).toBeFocused();
   });
 
   test('키보드로 옮긴 포커스에는 2px 테두리를 2px 띄워 보인다', async ({ page }) => {
