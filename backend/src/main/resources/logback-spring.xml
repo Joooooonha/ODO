@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  로그 출력구. 13_LoadTest_spec.md의 "백엔드 적용: 계측"의 "로그".
+  CONSOLE: Spring Boot의 기본 콘솔 출력(stdout, kubectl logs). 추적이 켜지면 줄에 traceId와 spanId가 붙는다.
+  OTEL: 같은 로그를 OpenTelemetry로 넘겨 OTLP로 Loki에 보낸다. 보내기가 꺼져 있으면 아무 데도 보내지 않는다.
+  OpenTelemetry는 앱이 뜰 때 ObservabilityConfiguration이 넘긴다. 그 전의 로그는 OTEL로 가지 않는다.
+-->
+<configuration>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+	<include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+	<appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender"/>
+
+	<root level="INFO">
+		<appender-ref ref="CONSOLE"/>
+		<appender-ref ref="OTEL"/>
+	</root>
+</configuration>

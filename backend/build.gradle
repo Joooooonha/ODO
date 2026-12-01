@@ -25,6 +25,12 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	// 헬스 체크(K8s 생존 확인과 준비 확인). 14_Infra_spec.md의 "백엔드 적용"
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// 지표, 추적, 로그를 OTLP로 Grafana Cloud에 보낸다. 13_LoadTest_spec.md의 "백엔드 적용: 계측"
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+	// Logback에 꽂는 OTel 출력구. Boot가 관리하는 OpenTelemetry 1.55.0에 맞춘 버전이다
+	implementation 'io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.21.0-alpha'
+	// 연결 얻기와 쿼리를 추적 구간으로 만든다. Boot 4.0용은 2.0.x다
+	implementation 'net.ttddyy.observation:datasource-micrometer-spring-boot:2.0.1'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 	implementation 'org.flywaydb:flyway-database-postgresql'
@@ -39,6 +45,7 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-opentelemetry-test'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
