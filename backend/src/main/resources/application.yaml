@@ -1,3 +1,36 @@
+# 운영 배포 준비. 14_Infra_spec.md의 "백엔드 적용: 헬스 체크와 프록시 헤더".
+server:
+  # HTTPS는 Cloudflare에서 끝나고 앱에는 Traefik이 HTTP로 보낸다. 프록시가 붙인 X-Forwarded-Proto, X-Forwarded-Host를 읽어
+  # 카카오 리다이렉트 주소를 공개 주소(https://odostudio.site/...)로 만든다. Tomcat(RemoteIpValve)은 바로 앞의 전달자가
+  # 사설 IP(클러스터 안)일 때만 이 헤더를 믿는다.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # X-Forwarded-Port는 읽지 않는다. Traefik은 HTTP 80으로 받아 80을 적을 수 있어 https://...:80이 된다.
+      # 포트는 프로토콜로 정한다(https면 443). 공개 주소는 늘 443이다.
+      port-header: ""
+
+management:
+  server:
+    # 관리용 포트. Service와 Ingress는 8080만 내보내므로 클러스터 밖으로 나가지 않는다. K8s 프로브가 쓴다.
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        # 헬스 체크만 연다. 그 밖의 주소(env, beans 등)는 설정과 내부 구조를 드러낸다.
+        include: health
+      # /actuator 목록 페이지를 끈다
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      # /actuator/health/liveness, /actuator/health/readiness. 둘 다 앱 내부 상태만 본다(DB 확인을 넣지 않는다).
+      probes:
+        enabled: true
+      # 상태(UP, DOWN)만 준다
+      show-components: never
+      show-details: never
+
 spring:
   application:
     name: odo

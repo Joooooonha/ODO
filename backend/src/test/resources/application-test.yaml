@@ -28,6 +28,11 @@ odo:
     # MockMvc 테스트는 감지기를 끈다. 실시간 통합 테스트(NotificationStreamIntegrationTest)는 켠다.
     detector-enabled: false
 
+management:
+  server:
+    # 관리용 포트를 무작위로 띄운다. 운영값(8081)을 그대로 쓰면 한 JVM에서 서버를 둘 띄우는 테스트(실시간 연결의 서버 2)가 포트로 부딪힌다.
+    port: 0
+
 spring:
   security:
     oauth2:
