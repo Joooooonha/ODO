@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 // 실제 브라우저에서 화면 너비에 따른 배치를 확인한다. DESIGN.md 6번 "내비게이션", 7번 "휴대폰과 PC 대응", 3번 "글꼴"
 

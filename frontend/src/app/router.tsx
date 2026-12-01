@@ -1,5 +1,6 @@
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   notFound,
@@ -7,15 +8,43 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { createQueryClient } from '../api/queryClient';
+import { loginHref, sanitizeRedirect } from '../auth/redirect';
+import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
+import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
 import { AppShell } from './AppShell';
 import type { ScreenBackground } from './screen';
 
 // 1차 화면 주소. 원본은 각 spec 화면 섹션의 "화면 흐름"이다.
 // 팀 안의 화면은 모두 /teams/{teamId}/... 이고, 주소가 지금 팀을 정한다(02_TeamSpace_spec.md "지금 팀").
 
-const rootRoute = createRootRoute({ component: AppShell });
+interface RouterContext {
+  queryClient: QueryClient;
+  /** 로그인을 요구할지. 실제 앱(main.tsx)은 항상 켠다. 화면 주소와 껍데기만 보는 테스트에서 끈다 */
+  requireLogin: boolean;
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+  component: AppShell,
+  // 로그인 화면 말고는 모두 로그인을 요구한다(12_Account_spec.md "로그인 상태 (화면 쪽 규칙)").
+  // 앱을 열 때의 갱신이 끝날 때까지는 아무 화면도 그리지 않는다(빈 바탕).
+  beforeLoad: async ({ context, location }) => {
+    if (!context.requireLogin) return;
+    await startSession();
+    const signedIn = useSession.getState().status === 'authenticated';
+    if (location.pathname === '/login') {
+      if (signedIn) {
+        const next = (location.search as Record<string, unknown>).next;
+        throw redirect({ href: sanitizeRedirect(next), replace: true });
+      }
+      return;
+    }
+    if (!signedIn) throw redirect({ href: loginHref({ next: location.pathname }), replace: true });
+  },
+});
 
 function screen(id: string, title: string, background: ScreenBackground) {
   return {
@@ -49,6 +78,15 @@ const notificationsRoute = createRoute({
 const noTeamRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/teams',
+  // 팀이 있는 사람이 이 주소로 오면 기억해 둔 팀의 팀 탭으로 보낸다(02_TeamSpace_spec.md "팀이 없을 때")
+  beforeLoad: async ({ context }) => {
+    const { status, accountId } = useSession.getState();
+    if (!context.requireLogin || status !== 'authenticated') return;
+    const teams = await context.queryClient.ensureQueryData(myTeamsQuery).catch(() => undefined);
+    if (!teams) return;
+    const teamId = resolveTeamId({ pathTeamId: null, accountId, teams });
+    if (teamId !== null) throw redirect({ to: '/teams/$teamId', params: { teamId: String(teamId) }, replace: true });
+  },
   ...screen('no-team', '팀', 'gray'),
 });
 const teamNewRoute = createRoute({
@@ -117,14 +155,38 @@ const routeTree = rootRoute.addChildren([
   teamRoute.addChildren(teamChildren),
 ]);
 
-export function createAppRouter(history?: RouterHistory) {
-  return createRouter({
+interface AppRouterOptions {
+  requireLogin?: boolean;
+  queryClient?: QueryClient;
+}
+
+export function createAppRouter(history?: RouterHistory, options: AppRouterOptions = {}) {
+  const queryClient = options.queryClient ?? createQueryClient();
+  const requireLogin = options.requireLogin ?? false;
+
+  const router = createRouter({
     routeTree,
     history,
+    context: { queryClient, requireLogin },
     defaultNotFoundComponent: NotFound,
     notFoundMode: 'root',
     scrollRestoration: true,
+    Wrap: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
   });
+
+  if (requireLogin) {
+    // 로그인이 끝나면(로그아웃, 만료) 화면이 들고 있던 서버 데이터를 비우고 로그인 화면으로 보낸다(12_Account_spec.md "내 정보")
+    onSessionEnd((reason) => {
+      queryClient.clear();
+      const here = router.state.location.pathname;
+      const href = reason === 'expired' ? loginHref({ reason: 'expired', next: here }) : loginHref({});
+      void router.navigate({ href, replace: true });
+    });
+  }
+
+  return router;
 }
 
 declare module '@tanstack/react-router' {
