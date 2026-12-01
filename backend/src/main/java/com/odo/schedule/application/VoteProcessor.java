@@ -38,8 +38,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>
  * 꺼낸 요청은 꺼낼 때의 최신 상태(정원, 마감, 참여자 상태)로 판단한다. 팀장의 조작도 같은 일정 행 잠금을 쓴다.
  * <p>
- * 일정의 트랜잭션이 커밋된 뒤에 지표를 남긴다(13_LoadTest_spec.md의 "백엔드 적용: 계측"의 S2). 도착부터 처리까지 걸린 시간을
+ * 일정의 트랜잭션이 커밋된 뒤에 지표를 남긴다(13_LoadTest_spec.md의 "백엔드 적용: 계측"의 S2). 도착부터 커밋이 끝난 시각까지를
  * 결과별로(odo.vote.processing.delay), 역전된 요청 수를(odo.vote.reordered) 센다. 롤백된 요청은 다음 폴링에서 다시 처리될 때 센다.
+ * 요청에 저장하는 처리 시각은 폴링을 시작한 시각이라 지표와 다르다. 둘의 차이가 작업자가 밀린 정도다.
  */
 @Service
 public class VoteProcessor {
@@ -101,7 +102,9 @@ public class VoteProcessor {
 			try {
 				List<VoteRequest> done = transactionTemplate.execute(status -> processSchedule(scheduleId, cutoff, now));
 				if (done != null) {
-					done.forEach(request -> record(request, now));
+					// 지표는 이 일정의 커밋이 끝난 시각으로 잰다. now(폴링 시작)로 재면 앞 일정들을 처리하며 밀린 시간이 빠진다
+					Instant committedAt = clock.instant();
+					done.forEach(request -> record(request, committedAt));
 					processed += done.size();
 				}
 			}
@@ -135,12 +138,12 @@ public class VoteProcessor {
 	}
 
 	/** 처리한(커밋된) 요청 하나의 지표. 결과 라벨은 confirmed, full, invalid다. */
-	private void record(VoteRequest request, Instant now) {
+	private void record(VoteRequest request, Instant committedAt) {
 		Timer.builder("odo.vote.processing.delay")
 			.description("투표 요청의 도착부터 처리까지 걸린 시간")
 			.tag("result", request.getStatus().name().toLowerCase(Locale.ROOT))
 			.register(meterRegistry)
-			.record(Duration.between(request.getArrivedAt(), now));
+			.record(Duration.between(request.getArrivedAt(), committedAt));
 		if (request.isReordered()) {
 			reorderedCounter.increment();
 		}

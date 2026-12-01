@@ -65,10 +65,11 @@ public class NotificationWriter {
 
 	/**
 	 * 버퍼에 쌓인 초안을 저장한다. 앞선 엔티티 변경을 먼저 반영(flush)해, 알림함 잠금이 트랜잭션의 마지막 잠금이 되게 한다.
-	 * 받는 사람이 없어 저장할 것이 없으면 false다.
+	 * 순번 올리기와 행 넣기에 걸린 시간(나노초)을 돌려준다. 앞선 변경을 반영하는 첫 flush는 넣지 않는다. 받는 사람이 없어 저장할 것이 없으면 -1이다.
 	 */
-	private boolean save(List<NotificationDraft> drafts) {
+	private long save(List<NotificationDraft> drafts) {
 		entityManager.flush();
+		long start = System.nanoTime();
 		// 받는 사람마다(계정 ID 순) 받을 초안을 더한 순서대로 모은다.
 		Map<Long, List<NotificationDraft>> byRecipient = new TreeMap<>();
 		for (NotificationDraft draft : drafts) {
@@ -79,7 +80,7 @@ public class NotificationWriter {
 			}
 		}
 		if (byRecipient.isEmpty()) {
-			return false;
+			return -1;
 		}
 		Instant now = clock.instant();
 		List<Notification> notifications = new ArrayList<>();
@@ -96,7 +97,7 @@ public class NotificationWriter {
 		}
 		notificationRepository.saveAll(notifications);
 		entityManager.flush();
-		return true;
+		return System.nanoTime() - start;
 	}
 
 	/** 초안 하나가 가는 받는 사람 수. 한 사람은 한 번만 세고, 한 사람(행위자)은 빼므로 save와 같게 센다. */
@@ -116,10 +117,7 @@ public class NotificationWriter {
 
 		@Override
 		public void beforeCommit(boolean readOnly) {
-			long start = System.nanoTime();
-			if (save(drafts)) {
-				writeNanos = System.nanoTime() - start;
-			}
+			writeNanos = save(drafts);
 		}
 
 		@Override
@@ -127,7 +125,8 @@ public class NotificationWriter {
 			DistributionSummary recipients = DistributionSummary.builder("odo.notification.recipients")
 				.description("알림 하나가 가는 받는 사람 수")
 				.register(meterRegistry);
-			drafts.forEach(draft -> recipients.record(recipientCount(draft)));
+			// 받는 사람이 없으면(행위자뿐) 알림이 만들어지지 않으므로 세지 않는다
+			drafts.stream().mapToInt(NotificationWriter::recipientCount).filter(count -> count > 0).forEach(recipients::record);
 			if (writeNanos >= 0) {
 				Timer.builder("odo.notification.write")
 					.description("알림 기록(순번 올리기와 행 넣기)에 걸린 시간")
