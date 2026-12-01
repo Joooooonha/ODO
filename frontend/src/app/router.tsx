@@ -205,7 +205,8 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
       queryClient.clear();
       const here = router.state.location.pathname;
       const href = reason === 'expired' ? loginHref({ reason: 'expired', next: here }) : loginHref({});
-      void router.navigate({ href, replace: true });
+      // 입력 중이던 화면의 "쓰던 내용을 버릴까요?"에 막히지 않게 한다
+      void router.navigate({ href, replace: true, ignoreBlocker: true });
     });
   }
 

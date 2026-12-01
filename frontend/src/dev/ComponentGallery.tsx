@@ -29,6 +29,7 @@ import { StatusChip } from '../ui/StatusChip';
 import { LinkTabs, StateTabs } from '../ui/Tabs';
 import { showToast } from '../ui/toast';
 import styles from './ComponentGallery.module.css';
+import { ActionDemo, FormGallery } from './FormGallery';
 
 // 부품 확인 화면. 공통 부품을 휴대폰 너비와 PC 너비에서 직접 눌러 보며 확인한다(운영 빌드에는 들어가지 않는다)
 
@@ -220,6 +221,15 @@ export function ComponentGallery() {
         <ActionError message="저장하지 못했어요. 다시 시도해 주세요" />
         <Missing title="찾을 수 없는 영상이에요" back={{ label: '홈으로', href: '/' }} />
       </Group>
+
+      <Group title="입력">
+        <FormGallery />
+      </Group>
+
+      <ActionDemo />
+      <p data-testid="gallery-end" className={styles.group}>
+        부품 확인 끝
+      </p>
 
       <Sheet
         open={sheetOpen}

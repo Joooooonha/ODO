@@ -24,6 +24,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* 화면 안의 z-index(하단 내비게이션, 아래 고정 버튼)를 여기에 가둬, body에 붙는 시트와 대화상자가 항상 위에 뜨게 한다 */
+#root {
+  isolation: isolate;
+}
+
 h1,
 h2,
 h3,
