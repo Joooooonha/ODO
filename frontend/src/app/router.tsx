@@ -3,6 +3,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   notFound,
   Outlet,
   redirect,
@@ -15,6 +16,7 @@ import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
+import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
 import type { ScreenBackground } from './screen';
 
@@ -33,6 +35,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   // 앱을 열 때의 갱신이 끝날 때까지는 아무 화면도 그리지 않는다(빈 바탕).
   beforeLoad: async ({ context, location }) => {
     if (!context.requireLogin) return;
+    // 부품 확인 화면은 백엔드 없이 열 수 있게 로그인을 요구하지 않는다(운영 빌드에는 이 화면이 없다)
+    if (__COMPONENT_GALLERY__ && location.pathname.startsWith('/dev/')) return;
     await startSession();
     const { status } = useSession.getState();
     // 갱신을 확인하지 못했으면(5xx, 연결 실패) 로그인 화면으로 보내지 않는다. 껍데기가 "불러오지 못했어요"를 보여 준다
@@ -147,6 +151,18 @@ const teamChildren = [
   teamScreen('practice-rooms/$roomId/edit', 'practice-room-edit', '연습실 수정', 'white'),
 ] as const;
 
+// 부품 확인 화면. 개발 서버와 브라우저 테스트 빌드에만 넣는다(src/dev/gallery.ts)
+const devRoutes = __COMPONENT_GALLERY__
+  ? [
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/dev/components/$',
+        component: lazyRouteComponent(() => import('../dev/ComponentGallery'), 'ComponentGallery'),
+        staticData: { background: 'white' as const },
+      }),
+    ]
+  : [];
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   welcomeRoute,
@@ -156,6 +172,7 @@ const routeTree = rootRoute.addChildren([
   noTeamRoute,
   teamNewRoute,
   teamRoute.addChildren(teamChildren),
+  ...devRoutes,
 ]);
 
 interface AppRouterOptions {
@@ -175,7 +192,10 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
     notFoundMode: 'root',
     scrollRestoration: true,
     Wrap: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        {children}
+        <Toaster />
+      </QueryClientProvider>
     ),
   });
 

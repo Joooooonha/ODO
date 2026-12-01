@@ -1,0 +1,111 @@
+/* DESIGN.md 6번 "목록 행". 행 사이는 구분선, 마지막 행 아래에는 두지 않는다 */
+.row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 56px;
+  margin: 0;
+  padding-block: var(--space-3);
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.main[data-interactive] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.main[data-interactive]:active {
+  background: var(--color-bg-pressed);
+}
+
+@media (hover: hover) {
+  .main[data-interactive]:hover {
+    background: var(--color-bg-subtle);
+  }
+}
+
+/* 종류 아이콘 원: 흰 바탕 위에서는 회색, 회색 바탕 위에서는 흰색 */
+.kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+[data-background='gray'] .kind {
+  background: var(--color-bg);
+}
+
+[data-background='gray'] [data-tone='white'] .kind {
+  background: var(--color-bg-subtle);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-weight: var(--text-caption-weight);
+}
+
+.trailing {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+
+.remove {
+  margin-inline-end: calc(var(--space-2) * -1);
+}

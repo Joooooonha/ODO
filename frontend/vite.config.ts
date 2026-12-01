@@ -10,7 +10,12 @@ const BACKEND = process.env.ODO_BACKEND_URL ?? 'http://localhost:8080';
 // 서비스 워커가 앱 화면으로 바꾸면 안 되는 주소. 서버가 처리하는 페이지 이동이다(12_Account_spec.md의 로그인).
 const SERVER_PATHS = [/^\/api\//, /^\/oauth2\//, /^\/login\/oauth2\//];
 
-export default defineConfig({
+// 부품 확인 화면(/dev/components)을 넣을지. 개발 서버와 브라우저 테스트 빌드(VITE_COMPONENT_GALLERY=true)에만 넣는다.
+// 빌드할 때 값이 true나 false로 박혀, 운영 빌드에서는 그 화면 코드가 통째로 빠진다(src/dev/gallery.ts)
+export default defineConfig(({ command }) => ({
+  define: {
+    __COMPONENT_GALLERY__: JSON.stringify(command === 'serve' || process.env.VITE_COMPONENT_GALLERY === 'true'),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -67,4 +72,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
-});
+}));

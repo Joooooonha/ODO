@@ -1,0 +1,23 @@
+.section {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.section[data-tone='gray'] {
+  background: var(--color-bg-subtle);
+}
+
+.section + .section {
+  margin-top: var(--space-3);
+}
+
+.title {
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.count {
+  color: var(--color-text-secondary);
+}

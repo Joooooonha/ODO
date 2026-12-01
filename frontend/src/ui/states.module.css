@@ -1,0 +1,36 @@
+/* DESIGN.md 9번: 왼쪽 정렬. 제목 한 줄, 설명 한 줄, 버튼 하나 */
+.state {
+  padding-block: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.description {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.action {
+  margin-top: var(--space-4);
+}
+
+.actionError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.actionErrorIcon {
+  flex: none;
+  margin-top: var(--space-1);
+}
