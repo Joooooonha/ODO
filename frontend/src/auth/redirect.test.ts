@@ -25,6 +25,11 @@ describe('sanitizeRedirect: 돌아갈 주소 검사', () => {
     expect(sanitizeRedirect(value)).toBe('/');
   });
 
+  // 화면의 검사가 하나 더 막는 것: 라우터와 브라우저가 .과 ..을 정리하면 //로 시작해 다른 사이트 주소가 된다
+  it.each(['/..//evil.com', '/.//evil.com', '/a/..//evil.com'])('%s는 정리하면 //가 되므로 /가 된다', (value) => {
+    expect(sanitizeRedirect(value)).toBe('/');
+  });
+
   it('200자까지는 통과한다', () => {
     const path = `/${'a'.repeat(199)}`;
     expect(sanitizeRedirect(path)).toBe(path);

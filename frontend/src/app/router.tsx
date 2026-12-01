@@ -10,6 +10,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { LoginScreen } from '../account/LoginScreen';
+import { MyInfoSection } from '../account/MyInfoSection';
+import { WelcomeScreen } from '../account/WelcomeScreen';
 import { createQueryClient } from '../api/queryClient';
 import { loginHref, sanitizeRedirect } from '../auth/redirect';
 import { onSessionEnd, startSession, useSession } from '../auth/session';
@@ -60,16 +63,31 @@ function screen(id: string, title: string, background: ScreenBackground) {
   };
 }
 
+/** 팀 탭과 팀이 없을 때: 아직 임시 화면이고, "내 정보" 묶음만 있다(팀 화면 PR에서 채운다) */
+function teamHome(id: string) {
+  return {
+    component: () => (
+      <>
+        <Placeholder id={id} title="팀" />
+        <MyInfoSection />
+      </>
+    ),
+    staticData: { background: 'gray' as const },
+  };
+}
+
 // 팀 밖의 화면
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  ...screen('login', '로그인', 'white'),
+  component: LoginScreen,
+  staticData: { background: 'white' },
 });
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
-  ...screen('welcome', '이름 확인', 'white'),
+  component: WelcomeScreen,
+  staticData: { background: 'white' },
 });
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -94,7 +112,7 @@ const noTeamRoute = createRoute({
     const teamId = resolveTeamId({ pathTeamId: null, accountId, teams });
     if (teamId !== null) throw redirect({ to: '/teams/$teamId', params: { teamId: String(teamId) }, replace: true });
   },
-  ...screen('no-team', '팀', 'gray'),
+  ...teamHome('no-team'),
 });
 const teamNewRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -117,7 +135,7 @@ function teamScreen<TPath extends string>(path: TPath, id: string, title: string
 }
 
 const teamChildren = [
-  teamScreen('/', 'team', '팀', 'gray'),
+  createRoute({ getParentRoute: () => teamRoute, path: '/', ...teamHome('team') }),
 
   // 06_Performance_spec.md, 08_PracticeVideo_spec.md
   teamScreen('performances', 'performances', '공연', 'gray'),

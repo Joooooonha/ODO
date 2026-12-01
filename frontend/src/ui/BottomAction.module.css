@@ -5,7 +5,9 @@
   left: 0;
   z-index: 10;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-3) var(--page-gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--color-bg);
 }
@@ -29,7 +31,9 @@
 
 /* 마지막 내용이 버튼에 가리지 않게 띄운다(DESIGN.md 4번 "화면 아래") */
 :global(body):has(.bar) {
-  padding-bottom: calc(48px + var(--space-3) * 2 + var(--space-6) + env(safe-area-inset-bottom));
+  padding-bottom: calc(
+    var(--bottom-action-height, calc(48px + var(--space-3) * 2 + env(safe-area-inset-bottom))) + var(--space-6)
+  );
 }
 
 /* PC: 내용 열 안에 둔다 */
@@ -46,7 +50,7 @@
   }
 
   .bar[data-screen='gray'] {
-    justify-content: flex-end;
+    align-items: flex-end;
     margin-bottom: var(--space-3);
   }
 

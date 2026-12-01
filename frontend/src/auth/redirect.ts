@@ -8,7 +8,9 @@ export function sanitizeRedirect(value: unknown): string {
   if (typeof value !== 'string') return '/';
   if (value.length === 0 || value.length > MAX_LENGTH) return '/';
   if (value.startsWith('//') || value.startsWith('/\\')) return '/';
-  return SAFE_PATH.test(value) ? value : '/';
+  if (!SAFE_PATH.test(value)) return '/';
+  // /..//evil.com처럼 .과 ..을 정리하면 //로 시작하게 되는 값은 라우터와 브라우저가 다른 사이트 주소로 볼 수 있다
+  return new URL(value, 'http://odo.invalid').pathname.startsWith('//') ? '/' : value;
 }
 
 /** 로그인 화면으로 보내는 주소. 12_Account_spec.md 화면 섹션의 "로그인 화면의 주소 값" */

@@ -16,10 +16,12 @@ interface TextFieldProps {
   autoComplete?: string;
   /** 칸 오른쪽 안에 붙는 단위(명, 원, 기) */
   unit?: string;
+  /** 칸 아래의 안내(예: "한글과 영문만, 20자까지"). 오류가 있으면 오류 문구가 그 자리를 쓴다 */
+  description?: string;
 }
 
 /** 한 줄 입력칸. DESIGN.md 6번 "입력칸" */
-export function TextField({ name, label, maxLength, type = 'text', unit, ...rest }: TextFieldProps) {
+export function TextField({ name, label, maxLength, type = 'text', unit, description, ...rest }: TextFieldProps) {
   const id = useId();
   const {
     field: { ref: fieldRef, ...field },
@@ -29,6 +31,7 @@ export function TextField({ name, label, maxLength, type = 'text', unit, ...rest
   const error = fieldState.error?.message;
   const errorId = `${id}-error`;
   const unitId = `${id}-unit`;
+  const descriptionId = `${id}-description`;
 
   return (
     <div className={styles.field}>
@@ -47,7 +50,7 @@ export function TextField({ name, label, maxLength, type = 'text', unit, ...rest
           className={styles.control}
           data-unit={unit ? '' : undefined}
           aria-invalid={error ? true : undefined}
-          aria-describedby={joinIds(unit && unitId, error && errorId)}
+          aria-describedby={joinIds(unit && unitId, error ? errorId : description && descriptionId)}
         />
         {unit && (
           <span id={unitId} data-testid="field-unit" className={styles.unit}>
@@ -57,6 +60,11 @@ export function TextField({ name, label, maxLength, type = 'text', unit, ...rest
       </div>
       <div className={styles.below}>
         <FieldError id={errorId} message={error} />
+        {!error && description && (
+          <span id={descriptionId} className={styles.description}>
+            {description}
+          </span>
+        )}
         {maxLength !== undefined && <CharCount value={value} max={maxLength} />}
       </div>
     </div>

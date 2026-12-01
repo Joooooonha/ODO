@@ -18,6 +18,8 @@ export interface ListRowProps {
   href?: string;
   /** 행동만 하는 행. 버튼이 된다 */
   onClick?: () => void;
+  /** 시트를 여는 설정 행(예: "이름")에도 꺾쇠를 둘 때. 링크 행에는 늘 있다 */
+  chevron?: boolean;
   /** 하나씩 지울 수 있는 행. 확인 없이 바로 지운다 */
   onRemove?: () => void;
   /** 지우기 버튼의 이름(예: "알림 지우기") */
@@ -33,6 +35,7 @@ export function ListRow({
   unread = false,
   href,
   onClick,
+  chevron = false,
   onRemove,
   removeLabel = '지우기',
 }: ListRowProps) {
@@ -56,7 +59,9 @@ export function ListRow({
         {description && <span className={styles.description}>{description}</span>}
       </span>
       {trailing && <span className={styles.trailing}>{trailing}</span>}
-      {href && <ChevronRight data-testid="row-chevron" aria-hidden="true" size={20} className={styles.chevron} />}
+      {(href || chevron) && (
+        <ChevronRight data-testid="row-chevron" aria-hidden="true" size={20} className={styles.chevron} />
+      )}
     </>
   );
 
