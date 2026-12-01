@@ -56,4 +56,4 @@ sudo kubectl -n odo rollout restart deployment/odo-api
 sudo kubectl -n odo rollout status deployment/odo-api
 ```
 
-`rollout restart`는 새 파드가 준비된 뒤 옛 파드를 하나씩 내린다.
+`rollout restart`는 새 파드가 준비된 뒤 옛 파드를 하나씩 내린다. 노드가 한 대(2GB)인데 앱 파드가 2개이면 새 파드를 놓을 메모리가 없어 멈춘다. 이때는 파드가 1개로 줄어든 뒤(`kubectl -n odo get hpa`)에 하거나, 노드를 추가한 뒤에 한다. 멈췄다면 `sudo kubectl -n odo rollout undo deployment/odo-api`로 되돌린다.

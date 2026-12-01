@@ -28,16 +28,10 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      # 프론트엔드 프로젝트가 main에 들어오기 전(프론트 PR 1 머지 전)에는 건너뛴다.
-      - id: present
-        working-directory: .
-        run: echo "yes=$([ -f frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - if: steps.present.outputs.yes == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: steps.present.outputs.yes == 'true'
-        run: |
+      - run: |
           corepack enable
           pnpm install --frozen-lockfile
           pnpm lint
