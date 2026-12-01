@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odo-api
+  labels:
+    app: odo-api
+spec:
+  # replicas는 HPA가 정한다.
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: odo-api
+  strategy:
+    # 새 파드가 준비된 뒤 옛 파드를 내린다. 배포가 실패해도 옛 파드가 계속 응답한다.
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: odo-api
+    spec:
+      # 앱의 정상 종료(SSE 연결 닫기 포함, 11_Notification_spec.md)를 기다린다. Spring의 종료 단계 기본 한도는 30초다.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: api
+          image: ghcr.io/joooooonha/odo-api:latest
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: odo-api-config
+            - secretRef:
+                name: odo-api-secrets
+          resources:
+            # CPU 한도는 두지 않는다. HPA는 요청량 대비 사용률로 판단한다.
+            requests:
+              cpu: 500m
+              memory: 640Mi
+            limits:
+              memory: 768Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: management
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # Traefik이 이 파드를 대상에서 빼기까지 잠깐 기다린 뒤 종료를 시작한다.
+              sleep:
+                seconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: odo-api
+spec:
+  selector:
+    app: odo-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: odo-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: odo-api
+  # 최대 수는 파드 수 × 커넥션 풀 크기 ≤ DB 최대 연결 수를 지킨다(03_Schedule_spec.md 인프라 7번). 노드 1대(2GB)에는 2개까지 들어간다.
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

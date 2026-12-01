@@ -1,0 +1,39 @@
+# 화면과 API를 같은 주소에 두고 경로로 나눈다(14_Infra_spec.md). 화면 코드가 API를 같은 주소의 /api로 부른다.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odo
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: odostudio.site
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: odo-api
+                port:
+                  name: http
+          - path: /oauth2
+            pathType: Prefix
+            backend:
+              service:
+                name: odo-api
+                port:
+                  name: http
+          - path: /login/oauth2
+            pathType: Prefix
+            backend:
+              service:
+                name: odo-api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: odo-web
+                port:
+                  name: http

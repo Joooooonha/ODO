@@ -1,0 +1,58 @@
+# GitHub Actions가 배포할 때 쓰는 계정. odo 네임스페이스의 배포 리소스만 바꾸고, Secret은 읽지 못한다(03_Schedule_spec.md 인프라 4번).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer
+  namespace: odo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer
+  namespace: odo
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployer
+  namespace: odo
+subjects:
+  - kind: ServiceAccount
+    name: deployer
+    namespace: odo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployer
+---
+# kubeconfig에 넣을 장기 토큰. 값은 운영자가 kubectl로 꺼내 GitHub 저장소 비밀값에 넣는다(deploy/README.md).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deployer-token
+  namespace: odo
+  annotations:
+    kubernetes.io/service-account.name: deployer
+type: kubernetes.io/service-account-token

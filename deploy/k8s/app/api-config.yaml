@@ -1,0 +1,11 @@
+# 비밀이 아닌 설정. 비밀값은 운영자가 직접 만드는 Secret odo-api-secrets에 있다(secrets.example.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: odo-api-config
+data:
+  ODO_FRONTEND_BASE_URL: "https://odostudio.site"
+  # Amazon Time Sync. 노드의 chrony와 같은 기준이다(03_Schedule_spec.md 인프라 1, 2번).
+  ODO_CLOCK_REFERENCE_HOST: "169.254.169.123"
+  # 파드 수 × 풀 크기가 DB 최대 연결 수를 넘지 않게 본다. 측정 뒤 정한다(13_LoadTest_spec.md G4).
+  SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "10"

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# 서버 노드(EC2, Ubuntu 24.04 ARM)를 준비한다. 운영자가 EC2에서 sudo로 실행한다.
+#   1단계: sudo ./install-server.sh prepare   → chrony, Tailscale 설치
+#   (운영자가 sudo tailscale up 으로 Tailscale에 로그인)
+#   2단계: sudo ./install-server.sh k3s       → k3s 설치
+# 무엇을 왜 하는지는 14_Infra_spec.md와 deploy/README.md에 있다.
+set -euo pipefail
+
+K3S_CHANNEL="${K3S_CHANNEL:-stable}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+require_root() {
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "sudo로 실행한다" >&2
+    exit 1
+  fi
+}
+
+prepare() {
+  "${SCRIPT_DIR}/setup-chrony.sh"
+  if ! command -v tailscale > /dev/null; then
+    curl -fsSL https://tailscale.com/install.sh | sh
+  fi
+  echo "다음: sudo tailscale up --ssh=false 로 Tailscale에 로그인한 뒤 sudo $0 k3s"
+}
+
+install_k3s() {
+  local ts_ip
+  if ! ts_ip="$(tailscale ip -4 2> /dev/null)"; then
+    echo "Tailscale에 먼저 로그인한다: sudo tailscale up" >&2
+    exit 1
+  fi
+  # --secrets-encryption: etcd에 저장되는 Secret을 암호화한다(03 인프라 3번).
+  # --tls-san: GitHub Actions가 Tailscale 주소로 API 서버에 닿을 때 인증서가 맞게 한다.
+  # --disable servicelb: 노드의 80, 443 포트를 열지 않는다. 요청은 Cloudflare Tunnel로만 들어온다.
+  # --write-kubeconfig-mode 600: 관리자 kubeconfig는 root만 읽는다(03 인프라 4번).
+  curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${K3S_CHANNEL}" sh -s - server \
+    --secrets-encryption \
+    --tls-san "${ts_ip}" \
+    --disable servicelb \
+    --write-kubeconfig-mode 600
+  k3s secrets-encrypt status
+  echo "k3s $(k3s --version | head -1) 설치 완료. 노드를 추가할 때 이 버전을 K3S_VERSION으로 쓴다."
+}
+
+require_root
+case "${1:-}" in
+  prepare) prepare ;;
+  k3s) install_k3s ;;
+  *)
+    echo "사용법: sudo $0 prepare|k3s" >&2
+    exit 1
+    ;;
+esac
