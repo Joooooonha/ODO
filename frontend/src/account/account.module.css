@@ -79,7 +79,7 @@
   margin-top: var(--space-6);
 }
 
-/* 글자 버튼의 안쪽 여백만큼 당겨, 위 행의 글자와 왼쪽을 맞춘다 */
-.logout {
+/* 글자 버튼의 안쪽 여백만큼 당겨, 위 행의 글자와 왼쪽을 맞춘다. 버튼의 기본 여백보다 우선하게 .myInfo 안에서 쓴다 */
+.myInfo .logout {
   margin-inline-start: calc(var(--space-2) * -1);
 }

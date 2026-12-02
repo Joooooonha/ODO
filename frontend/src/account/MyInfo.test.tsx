@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getAccessToken } from '../auth/session';
 import { openApp, refreshOk, teamsOk } from '../test/openApp';
 import { server } from '../test/server';
+import { teamTabServer } from '../test/teamTabApi';
 
 // 12_Account_spec.md 화면 섹션의 "내 정보". 02_TeamSpace_spec.md의 팀 탭, 팀이 없을 때의 "내 정보" 묶음
 
@@ -26,6 +27,8 @@ function meServer(patchResponse?: () => Response) {
 
 async function openMyInfo(path = '/teams/7', teams = teamsOk) {
   server.use(refreshOk, teams);
+  // 팀 탭에는 팀 정보, 팀원 같은 API도 있다. 내 정보와 팀 목록은 이 파일의 흉내가 맡는다
+  if (path === '/teams/7') teamTabServer({ omitAccount: true });
   const app = openApp(path);
   const region = await screen.findByRole('region', { name: '내 정보' });
   const row = await within(region).findByRole('button', { name: /이름.*박준하/ });
@@ -64,6 +67,7 @@ describe('내 정보 묶음', () => {
       teamsOk,
       http.get('/api/me', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })),
     );
+    teamTabServer({ omitAccount: true });
     openApp('/teams/7');
     const region = await screen.findByRole('region', { name: '내 정보' });
     expect(await within(region).findByRole('button', { name: '다시 불러오기' })).toBeInTheDocument();

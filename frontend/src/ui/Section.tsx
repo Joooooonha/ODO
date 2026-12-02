@@ -23,7 +23,12 @@ export function Section({ children, tone = 'white', title, count, label }: Secti
       {title && (
         <h2 id={titleId} className={styles.title}>
           {title}
-          {count !== undefined && <span className={styles.count}> {count}</span>}
+          {count !== undefined && (
+            <>
+              {' '}
+              <span className={styles.count}>{count}</span>
+            </>
+          )}
         </h2>
       )}
       {children}
