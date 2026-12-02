@@ -4,6 +4,7 @@ import {
   formatDeadline,
   formatDuration,
   formatElapsed,
+  formatMonthDay,
   formatScheduleDateTime,
   formatScheduleRange,
   formatVideoTime,
@@ -158,5 +159,15 @@ describe('날짜 묶음 머리글', () => {
     ['2025-11-24T10:00:00', '2025년 11월 24일'],
   ])('%s → %s', (at, expected) => {
     expect(formatDateGroup(kst(at), NOW)).toBe(expected);
+  });
+});
+
+describe('날짜', () => {
+  it.each([
+    ['2026-11-27T10:00:00', '11월 27일'],
+    ['2026-11-26T00:30:00', '11월 26일'],
+    ['2025-11-24T10:00:00', '2025년 11월 24일'],
+  ])('%s → %s(오늘이어도 날짜로 쓴다)', (at, expected) => {
+    expect(formatMonthDay(kst(at), NOW)).toBe(expected);
   });
 });

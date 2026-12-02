@@ -46,7 +46,7 @@ function MyInfo() {
           )
         )}
         {/* 로그아웃은 확인 없이 한다. 다시 로그인하면 되돌릴 수 있다 */}
-        <Button variant="text" onClick={() => void logout()}>
+        <Button variant="text" className={styles.logout} onClick={() => void logout()}>
           로그아웃
         </Button>
       </Section>
