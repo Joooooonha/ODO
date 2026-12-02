@@ -5,6 +5,7 @@ import { ApiError } from '../api/http';
 import { formatElapsed } from '../time/format';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import { LoadFailed } from '../ui/LoadFailed';
 import { ListRow } from '../ui/ListRow';
 import { Section } from '../ui/Section';
 import { showToast } from '../ui/toast';
@@ -78,6 +79,14 @@ export function JoinRequestsSection({ teamId }: { teamId: number }) {
     },
   });
 
+  // 불러오지 못한 것과 요청이 없는 것을 나눈다. 못 불러왔는데 묶음이 사라지면 팀장은 요청이 없다고 오해한다
+  if (requests.isError) {
+    return (
+      <Section title="입장 요청">
+        <LoadFailed error={requests.error} onRetry={() => requests.refetch()} level={3} compact />
+      </Section>
+    );
+  }
   const list = requests.data;
   if (!list || list.length === 0) return null;
 

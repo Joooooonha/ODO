@@ -34,3 +34,7 @@
   flex: none;
   margin-top: var(--space-1);
 }
+
+.state[data-compact] {
+  padding-block: var(--space-3) 0;
+}

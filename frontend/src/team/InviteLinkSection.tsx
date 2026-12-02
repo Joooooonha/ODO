@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { errorMessage } from '../api/errorMessage';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { LoadFailed } from '../ui/LoadFailed';
 import { Section } from '../ui/Section';
 import { showToast } from '../ui/toast';
 import { inviteCodeQuery, regenerateInviteCode } from './teamApi';
@@ -27,6 +28,13 @@ export function InviteLinkSection({ teamId }: { teamId: number }) {
     },
   });
 
+  if (code.isError) {
+    return (
+      <Section title="초대 링크">
+        <LoadFailed error={code.error} onRetry={() => code.refetch()} level={3} compact />
+      </Section>
+    );
+  }
   if (!code.data) return null;
   const link = `${window.location.origin}/invite/${code.data.inviteCode}`;
 

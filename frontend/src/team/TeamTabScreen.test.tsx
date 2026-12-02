@@ -139,6 +139,56 @@ describe('입장 요청', () => {
   });
 });
 
+describe('팀장 묶음을 불러오지 못함(PR 32 리뷰)', () => {
+  /** 처음에는 500, 두 번째부터 ok를 주는 응답 */
+  function failOnce(path: string, ok: () => Response) {
+    let calls = 0;
+    server.use(
+      http.get(path, () => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 }) : ok();
+      }),
+    );
+  }
+
+  it('입장 요청: 묶음에 "불러오지 못했어요"와 다시 불러오기를 보여 주고, 누르면 요청 목록이 나온다', async () => {
+    server.use(refreshOk);
+    teamTabServer({ requests: [REQUEST_JISU] });
+    failOnce('/api/teams/7/join-requests', () => HttpResponse.json([REQUEST_JISU]));
+    openApp('/teams/7');
+    const group = await region('입장 요청');
+    expect(within(group).getByText('불러오지 못했어요')).toBeInTheDocument();
+    // 요청이 없다고 오해하지 않게, 요청 목록은 없다
+    expect(within(group).queryByText('25기 김지수')).not.toBeInTheDocument();
+    fireEvent.click(within(group).getByRole('button', { name: '다시 불러오기' }));
+    const loaded = await region(/입장 요청 1/);
+    expect(within(loaded).getByText('25기 김지수')).toBeInTheDocument();
+    expect(screen.queryByText('불러오지 못했어요')).not.toBeInTheDocument();
+  });
+
+  it('초대 링크: 묶음에 "불러오지 못했어요"와 다시 불러오기를 보여 주고, 누르면 링크가 나온다', async () => {
+    server.use(refreshOk);
+    teamTabServer();
+    failOnce('/api/teams/7/invite-code', () => HttpResponse.json({ inviteCode: 'q1w2e3r4' }));
+    openApp('/teams/7');
+    const group = await region('초대 링크');
+    expect(within(group).getByText('불러오지 못했어요')).toBeInTheDocument();
+    expect(within(group).queryByRole('button', { name: '복사' })).not.toBeInTheDocument();
+    fireEvent.click(within(group).getByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByText(`${window.location.origin}/invite/q1w2e3r4`)).toBeInTheDocument();
+    expect(screen.queryByText('불러오지 못했어요')).not.toBeInTheDocument();
+  });
+
+  it('팀원에게는 팀장 묶음이 없으므로 오류 표시도 없다', async () => {
+    server.use(refreshOk);
+    teamTabServer({ myRole: 'MEMBER' });
+    openApp('/teams/7');
+    await region('팀 정보');
+    await region(/^팀원 2/);
+    expect(screen.queryByText('불러오지 못했어요')).not.toBeInTheDocument();
+  });
+});
+
 describe('초대 링크', () => {
   it('안내, 링크 칸, "복사", "새 링크 만들기"를 보여 준다', async () => {
     await openTeamTab();
