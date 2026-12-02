@@ -20,5 +20,45 @@
   "vus": { "individual": 60, "group": 3 },
   "manager": { "vus": 3, "flowsPerMinute": 6 },
   "stream": { "connections": 10 },
-  "baseline": { "warmup": "5s", "iterations": 3 }
+  "baseline": { "warmup": "5s", "iterations": 3 },
+  "points": {
+    "bigTeamSize": 30,
+    "P1": {
+      "intervalSeconds": 10,
+      "steps": [
+        { "n": 5, "duration": "30s" },
+        { "n": 10, "duration": "30s" },
+        { "n": 30, "duration": "30s" }
+      ]
+    },
+    "P2": {
+      "minVideos": 25,
+      "pageThinkSeconds": [0.2, 0.5],
+      "rangeDays": [14, 0],
+      "stages": [
+        { "duration": "20s", "target": 3 },
+        { "duration": "40s", "target": 6 }
+      ]
+    },
+    "P3": {
+      "sizes": [10, 15, 30],
+      "schedulesPerBatch": 5,
+      "vus": 1,
+      "stages": [
+        { "duration": "20s", "target": 6 },
+        { "duration": "40s", "target": 12 }
+      ]
+    },
+    "P6": {
+      "capacity": 5,
+      "roundSeconds": 15,
+      "waitSeconds": 6,
+      "firstRoundDelaySeconds": 15,
+      "steps": [
+        { "schedules": 1, "rounds": 2 },
+        { "schedules": 3, "rounds": 1 }
+      ]
+    },
+    "P7": { "uploads": 20, "heavyNotifications": 50 }
+  }
 }

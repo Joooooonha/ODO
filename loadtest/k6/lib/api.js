@@ -25,7 +25,15 @@ export function request(session, method, name, path, body, expected = 200) {
  * k6는 기본으로 한 배치를 호스트당 6개씩 나눠 보내므로 mixed.js가 batchPerHost를 0으로 둔다(PR #33 리뷰, 검증 K8).
  */
 export function batch(method, name, items, expected = 200) {
-	const requests = items.map(({ session, path, body }) => ({
+	return batchMixed(items.map((item) => ({ ...item, method, name, expected })));
+}
+
+/**
+ * 서로 다른 요청을 한 배치로 동시에 보낸다(지점별 측정 P1의 재생 수와 시청 확인, P6의 여러 일정 투표).
+ * items마다 { session, method, name, path, body, expected }.
+ */
+export function batchMixed(items) {
+	const requests = items.map(({ session, method, name, path, body, expected = 200 }) => ({
 		method,
 		url: `${baseUrl}${path}`,
 		body: body === undefined ? null : JSON.stringify(body),
@@ -36,7 +44,10 @@ export function batch(method, name, items, expected = 200) {
 		},
 	}));
 	const responses = http.batch(requests);
-	responses.forEach((res) => check(res, { 'expected status': (r) => r.status === expected }));
+	responses.forEach((res, i) => {
+		const expected = items[i].expected ?? 200;
+		check(res, { 'expected status': (r) => r.status === expected });
+	});
 	return responses;
 }
 
@@ -58,6 +69,7 @@ export const NAMES = {
 	opened: '/api/notifications/opened',
 	schedules: '/api/teams/{teamId}/schedules',
 	schedule: '/api/schedules/{scheduleId}',
+	participants: '/api/schedules/{scheduleId}/participants',
 	videos: '/api/performances/{performanceId}/practice-videos',
 	video: '/api/practice-videos/{id}',
 	view: '/api/practice-videos/{id}/views/me',
