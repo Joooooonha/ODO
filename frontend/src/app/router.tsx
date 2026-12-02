@@ -23,6 +23,7 @@ import { PerformanceDetailLayout } from '../performance/PerformanceDetailLayout'
 import { PerformanceListScreen } from '../performance/PerformanceListScreen';
 import { MembersAddScreen } from '../performance/MembersAddScreen';
 import { MembersTab } from '../performance/MembersTab';
+import { resetUploads } from '../performance/uploadStore';
 import { SongsTab } from '../performance/SongsTab';
 import { VideosTab } from '../performance/VideosTab';
 import { VideoUploadScreen } from '../performance/VideoUploadScreen';
@@ -271,6 +272,8 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
     // 로그인이 끝나면(로그아웃, 만료) 화면이 들고 있던 서버 데이터를 비우고 로그인 화면으로 보낸다(12_Account_spec.md "내 정보")
     onSessionEnd((reason) => {
       queryClient.clear();
+      // 올리던 영상도 멈춘다(같은 기기의 다음 사람에게 남지 않게)
+      resetUploads();
       const here = router.state.location.pathname;
       const href = reason === 'expired' ? loginHref({ reason: 'expired', next: here }) : loginHref({});
       // 입력 중이던 화면의 "쓰던 내용을 버릴까요?"에 막히지 않게 한다
