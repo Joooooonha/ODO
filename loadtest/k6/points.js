@@ -29,6 +29,18 @@ const RUN = Number(__ENV.RUN ?? '1');
 /** 정확성이 어긋난 횟수(P1 재생 수, P2 영상 수, P6 정원, P7 알림 수). 합격 조건이 0이다. */
 const mismatch = new Counter('odo_point_mismatch');
 
+/**
+ * P6: 같은 시각(fireAt)보다 늦게 투표한 회차 수. 한 회차가 roundSeconds를 넘기면 팀마다 따로 투표해 몰림이 흩어진다.
+ * 합격 조건이 0이다(늦은 회차가 있으면 그 측정은 무효, PR #37 리뷰).
+ */
+const late = new Counter('odo_point_late');
+
+/** P1: 한 주기가 intervalSeconds를 넘긴 횟수. 무효로 만들지 않고 결과에 함께 보인다(느려진 것 자체가 결과다). */
+const overrun = new Counter('odo_point_overrun');
+
+/** 늦었다고 보는 허용 오차. */
+const LATE_TOLERANCE_MS = 1000;
+
 /** P2: 한 번 넘길 때 받은 페이지 수. */
 const pages = new Trend('odo_point_pages');
 
@@ -123,7 +135,9 @@ export function p1() {
 				{ session, method: 'PUT', name: NAMES.view, path: `/api/practice-videos/${videoId}/views/me`, expected: 204 },
 			]));
 			played += responses.filter((res, i) => i % 2 === 0 && res.status === 204).length;
-			waitUntil(cycleStart + settings.intervalSeconds * 1000);
+			const next = cycleStart + settings.intervalSeconds * 1000;
+			if (Date.now() > next) overrun.add(1);
+			waitUntil(next);
 		}
 		const after = playCount(members[0], videoId);
 		const ok = check(after - before, { 'P1 늘어난 재생 수 = 보낸 재생 수': (diff) => diff === played });
@@ -252,6 +266,10 @@ export function p6(data) {
 				if (created?.id) scheduleIds.push(created.id);
 			}
 			voters.forEach((session) => ensureLoggedIn(session));
+			if (Date.now() > fireAt + LATE_TOLERANCE_MS) {
+				late.add(1);
+				console.log(`P6 팀 ${team.id} 회차 ${round + 1}: 투표 시각보다 ${((Date.now() - fireAt) / 1000).toFixed(1)}초 늦었다`);
+			}
 			waitUntil(fireAt);
 			batchMixed(scheduleIds.flatMap((scheduleId) => voters.map((session) => ({ session, method: 'POST',
 				name: NAMES.vote, path: `/api/schedules/${scheduleId}/votes`, body: { choice: 'YES' }, expected: 202 }))));
@@ -382,6 +400,7 @@ export const options = {
 		checks: ['rate==1'],
 		odo_login_failures: ['count==0'],
 		odo_point_mismatch: ['count==0'],
+		odo_point_late: ['count==0'],
 	},
 	systemTags: ['status', 'method', 'name', 'scenario', 'expected_response', 'check', 'error_code'],
 	tags: { point: POINT },
