@@ -70,6 +70,7 @@ export function TeamCreateScreen() {
             name="description"
             label="팀 소개 (선택)"
             maxLength={100}
+            softLimit
             description="초대 링크를 연 사람에게 보여요"
           />
           <TextField name="generation" label="내 기수 (선택)" inputMode="numeric" unit="기" />

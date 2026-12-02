@@ -30,3 +30,7 @@
 .value {
   margin: 0;
 }
+
+.value[data-multiline] {
+  white-space: pre-line;
+}

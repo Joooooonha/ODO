@@ -43,7 +43,8 @@ describe('팀 만들기', () => {
     expect(screen.getByRole('textbox', { name: '팀 소개 (선택)' })).toHaveAccessibleDescription(
       '초대 링크를 연 사람에게 보여요',
     );
-    expect(screen.getByRole('textbox', { name: '팀 소개 (선택)' })).toHaveAttribute('maxlength', '100');
+    // 이모지를 100자까지 쓸 수 있게 브라우저 기본 제한(UTF-16 단위)을 쓰지 않는다(PR 31 리뷰)
+    expect(screen.getByRole('textbox', { name: '팀 소개 (선택)' })).not.toHaveAttribute('maxlength');
     const generation = screen.getByRole('textbox', { name: '내 기수 (선택)' });
     expect(generation).toHaveAttribute('inputmode', 'numeric');
     expect(generation).toHaveAccessibleDescription('기');
@@ -109,6 +110,27 @@ describe('팀 만들기', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('지금 사용하는 사람이 많아요');
     expect(screen.getByRole('textbox', { name: '팀 이름' })).toHaveValue('블랙홀');
     expect(router.state.location.pathname).toBe('/teams/new');
+  });
+
+  it('팀 소개에 이모지를 100자(코드 포인트)까지 쓸 수 있고, 그대로 보낸다(PR 31 리뷰)', async () => {
+    const { bodies } = await openCreate();
+    const emojis = '💃'.repeat(60);
+    type('팀 이름', '블랙홀');
+    type('팀 소개 (선택)', emojis);
+    expect(screen.getByText('60/100')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '팀 소개 (선택)' })).toHaveValue(emojis);
+    submit();
+    await waitFor(() => expect(bodies).toEqual([{ name: '블랙홀', description: emojis, generation: null }]));
+  });
+
+  it('팀 소개가 100자를 넘으면 글자 수가 제한 색이 되고, 저장할 때 알리며 보내지 않는다(PR 31 리뷰)', async () => {
+    const { bodies } = await openCreate();
+    type('팀 이름', '블랙홀');
+    type('팀 소개 (선택)', '가'.repeat(101));
+    expect(screen.getByText('101/100')).toHaveAttribute('data-limit', 'true');
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('100자까지 쓸 수 있어요');
+    expect(bodies).toEqual([]);
   });
 
   it('입력한 내용이 있는데 뒤로 가면 버릴지 묻고, "버리기"면 /teams로 간다', async () => {

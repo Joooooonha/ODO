@@ -64,6 +64,26 @@ test.describe('휴대폰(375px)', () => {
     expect(input.y + input.height).toBeLessThanOrEqual(bar.y);
   });
 
+  test('초대 확인의 팀 소개는 줄바꿈을 유지해 보여 준다(PR 31 리뷰)', async ({ page }) => {
+    await page.route('**/api/invites/abc123', (route) =>
+      route.fulfill({
+        json: {
+          teamId: 9,
+          teamName: '브레이킹 크루',
+          leaderName: '김서연',
+          description: '매주 화목 연습\n장소: 홍대 연습실\n준비물: 운동화',
+          myStatus: 'NONE',
+          myRequestId: null,
+        },
+      }),
+    );
+    await page.goto('/invite/abc123');
+    const value = page.getByRole('definition').filter({ hasText: '홍대 연습실' });
+    await expect(value).toHaveCSS('white-space', 'pre-line');
+    const lineHeight = await value.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect((await boxOf(value)).height).toBeGreaterThanOrEqual(lineHeight * 3 - 1);
+  });
+
   test('초대 확인은 흰 바탕이고 아래 고정 "입장 요청 보내기"가 있다', async ({ page }) => {
     await mockInvite(page);
     await page.goto('/invite/abc123');

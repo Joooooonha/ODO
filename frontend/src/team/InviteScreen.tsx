@@ -66,7 +66,7 @@ function InviteBody({ code, invite }: { code: string; invite: InviteInfo }) {
       </h1>
       <Section tone="gray" label="팀 정보">
         <InfoRow label="팀장" value={invite.leaderName} />
-        <InfoRow label="팀 소개" value={invite.description ?? '소개가 없어요'} />
+        <InfoRow label="팀 소개" value={invite.description ?? '소개가 없어요'} multiline />
       </Section>
       {invite.myStatus === 'NONE' && <RequestForm code={code} />}
       {invite.myStatus === 'PENDING' && <Pending invite={invite} />}
