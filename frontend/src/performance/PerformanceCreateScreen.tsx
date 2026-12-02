@@ -25,7 +25,7 @@ import {
   performanceNameSchema,
 } from './performanceInput';
 import styles from './performance.module.css';
-import { initialPickerRows, type PickerRow } from './pickerRows';
+import { initialPickerRows, syncPickerRows, type PickerRow } from './pickerRows';
 
 const schema = z.object({
   name: performanceNameSchema,
@@ -88,7 +88,7 @@ function CreateForm({ teamId, members }: { teamId: number; members: TeamMember[]
   const { getValues, setValue } = form;
   useEffect(() => {
     const current = getValues('members') as PickerRow[];
-    const next = initialPickerRows(members).map((row) => current.find((c) => c.accountId === row.accountId) ?? row);
+    const next = syncPickerRows(current, initialPickerRows(members));
     if (JSON.stringify(next.map((r) => r.accountId)) !== JSON.stringify(current.map((r) => r.accountId))) {
       setValue('members', next);
     }

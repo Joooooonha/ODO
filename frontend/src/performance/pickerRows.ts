@@ -23,3 +23,8 @@ export function initialPickerRows(members: readonly TeamMember[]): PickerRow[] {
     director: member.role === 'LEADER',
   }));
 }
+
+/** 목록이 바뀌어 다시 불러왔을 때, 아직 있는 사람의 고른 것은 지키고 목록만 맞춘다 */
+export function syncPickerRows(current: readonly PickerRow[], next: readonly PickerRow[]): PickerRow[] {
+  return next.map((row) => current.find((c) => c.accountId === row.accountId) ?? row);
+}

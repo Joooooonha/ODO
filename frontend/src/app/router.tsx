@@ -21,6 +21,9 @@ import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
 import { PerformanceCreateScreen } from '../performance/PerformanceCreateScreen';
 import { PerformanceDetailLayout } from '../performance/PerformanceDetailLayout';
 import { PerformanceListScreen } from '../performance/PerformanceListScreen';
+import { MembersAddScreen } from '../performance/MembersAddScreen';
+import { MembersTab } from '../performance/MembersTab';
+import { SongsTab } from '../performance/SongsTab';
 import { TabPlaceholder } from '../performance/TabPlaceholder';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
@@ -177,18 +180,23 @@ const teamChildren = [
     createRoute({
       getParentRoute: () => performanceDetailLayout,
       path: 'performances/$performanceId/songs',
-      component: () => <TabPlaceholder id="performance-songs" text="곡은 곧 만나요" />,
+      component: SongsTab,
       staticData: { background: 'gray' },
     }),
     createRoute({
       getParentRoute: () => performanceDetailLayout,
       path: 'performances/$performanceId/members',
-      component: () => <TabPlaceholder id="performance-members" text="명단은 곧 만나요" />,
+      component: MembersTab,
       staticData: { background: 'gray' },
     }),
   ]),
   teamScreen('performances/$performanceId/videos/new', 'video-upload', '영상 올리기', 'white'),
-  teamScreen('performances/$performanceId/members/add', 'performance-members-add', '명단에 추가', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'performances/$performanceId/members/add',
+    component: MembersAddScreen,
+    staticData: { background: 'white' },
+  }),
   teamScreen('videos/$videoId', 'video-detail', '영상 상세', 'video'),
   teamScreen('videos/$videoId/edit', 'video-edit', '영상 정보 수정', 'white'),
   teamScreen('videos/$videoId/views', 'video-views', '시청 현황', 'gray'),
