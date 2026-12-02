@@ -1,0 +1,2 @@
+# run.sh와 verify.py가 쓰는 결과 폴더(요청별 기록, 로그)
+out/
