@@ -74,10 +74,20 @@ unset CF_TOKEN
 
 ## 값을 바꿀 때 (키 교체, 03 인프라 6번)
 
+바꿀 키만 `patch`로 고친다. `create secret ... --dry-run | kubectl apply`로 일부 키만 넣으면 Secret 전체가 그 키들로 바뀌어 나머지 키가 사라지고, 다음 재시작에서 앱이 뜨지 못한다.
+
 ```bash
- sudo kubectl -n odo create secret generic odo-api-secrets --from-literal=... --dry-run=client -o yaml | sudo kubectl apply -f -
+read -rsp '새 값: ' NEW; echo
+sudo kubectl -n odo patch secret odo-api-secrets --type merge -p "{\"stringData\":{\"<키 이름>\":\"${NEW}\"}}"
+unset NEW
+sudo kubectl -n odo describe secret odo-api-secrets
 sudo kubectl -n odo rollout restart deployment/odo-api
 sudo kubectl -n odo rollout status deployment/odo-api
 ```
+
+- 값이 JSON 안에 그대로 들어가므로 `"`나 `\`가 있으면 안 된다. 위 표의 `openssl rand`, 카카오, R2 값에는 이런 글자가 없다.
+- 키 여러 개를 한 번에 바꿀 때는 `stringData` 안에 `"키": "값"`을 쉼표로 이어 쓴다. 예를 들어 데이터 키를 바꿀 때는 `ODO_DATA_KEY_V2`를 더하고 `ODO_DATA_KEY_CURRENT`를 `v2`로 바꾼다. 옛 키 `ODO_DATA_KEY_V1`은 지우지 않는다.
+- `describe`에서 키 13개 이상이 그대로 있는지 확인한 뒤 재시작한다.
+- 터널 토큰은 같은 방법으로 `cloudflared-token`의 `token`을 고치고 `deployment/cloudflared`를 재시작한다.
 
 `rollout restart`는 새 파드가 준비된 뒤 옛 파드를 하나씩 내린다. 노드가 한 대(2GB)인데 앱 파드가 2개이면 새 파드를 놓을 메모리가 없어 멈춘다. 이때는 파드가 1개로 줄어든 뒤(`kubectl -n odo get hpa`)에 하거나, 노드를 추가한 뒤에 한다. 멈췄다면 `sudo kubectl -n odo rollout undo deployment/odo-api`로 되돌린다.
