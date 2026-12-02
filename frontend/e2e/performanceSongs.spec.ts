@@ -160,3 +160,37 @@ test.describe('PC(1280px)', () => {
     await expect(page.getByTestId('bottom-action')).toHaveCSS('position', 'static');
   });
 });
+
+test.describe('곡 시트를 닫는 동안', () => {
+  test.use({ viewport: MOBILE });
+
+  test('"이름 수정" 시트는 닫히는 동안에도 제목이 "이름 수정"으로 남는다("곡 만들기"로 바뀌지 않는다)', async ({
+    page,
+  }) => {
+    await mockPerformance(page);
+    await page.goto('/teams/7/performances/3/songs');
+    await page.getByRole('region', { name: 'Hype Boy (Remix)' }).getByRole('button', { name: '곡 더 보기' }).click();
+    await page.getByRole('dialog', { name: '곡 더 보기' }).getByRole('button', { name: '이름 수정' }).click();
+    const sheet = page.getByRole('dialog', { name: '이름 수정' });
+    await expect(sheet).toBeVisible();
+    // 닫히는 동안 시트 제목을 매 프레임 기록한다
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { __titles: string[] }).__titles = seen;
+      const tick = () => {
+        for (const d of document.querySelectorAll('[role="dialog"]')) {
+          const label = d.getAttribute('aria-labelledby');
+          const title = label ? document.getElementById(label)?.textContent : null;
+          if (title) seen.push(title);
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /이름 수정|곡 만들기/ })).toHaveCount(0);
+    const titles = await page.evaluate(() => (window as unknown as { __titles: string[] }).__titles);
+    expect(titles).toContain('이름 수정');
+    expect(titles).not.toContain('곡 만들기');
+  });
+});

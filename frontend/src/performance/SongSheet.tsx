@@ -18,12 +18,19 @@ interface SongSheetProps {
   song: Song | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** 열리거나 닫히는 움직임이 다 끝났을 때 */
+  onOpenChangeComplete?: (open: boolean) => void;
 }
 
 /** 곡 만들기와 곡 이름 수정 시트. 06_Performance_spec.md "곡 탭" */
-export function SongSheet({ performanceId, song, open, onOpenChange }: SongSheetProps) {
+export function SongSheet({ performanceId, song, open, onOpenChange, onOpenChangeComplete }: SongSheetProps) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={song ? '이름 수정' : '곡 만들기'}>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
+      title={song ? '이름 수정' : '곡 만들기'}
+    >
       <SongForm performanceId={performanceId} song={song} onDone={() => onOpenChange(false)} />
     </Sheet>
   );

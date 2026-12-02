@@ -230,6 +230,29 @@ describe('곡 이름 수정과 삭제(담당 디렉터)', () => {
       ).not.toBeInTheDocument(),
     );
   });
+
+  it('삭제가 403이면 토스트를 띄우고 곡 목록과 공연 상세를 다시 불러와, 디렉터가 아니면 "곡 만들기"가 사라진다', async () => {
+    const { api } = await openSongs({ performanceRole: 'DIRECTOR' });
+    expect(screen.getByRole('button', { name: '곡 만들기' })).toBeInTheDocument();
+    fireEvent.click(within(songSection('Hype Boy (Remix)')).getByRole('button', { name: '곡 더 보기' }));
+    const menu = await screen.findByRole('dialog', { name: '곡 더 보기' });
+    server.use(
+      http.get('/api/performances/3', () =>
+        HttpResponse.json({ id: 3, teamId: 7, name: '2026 정기공연', description: null, myRole: 'MEMBER' }),
+      ),
+      http.delete('/api/songs/12', () => HttpResponse.json({ code: 'NOT_SONG_DIRECTOR' }, { status: 403 })),
+    );
+    api.songs = [{ ...HYPE_BOY, mine: false }, SUPERNOVA];
+    fireEvent.click(within(menu).getByRole('button', { name: '삭제' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '삭제' }));
+    expect(await screen.findByText('이 일을 할 권한이 없어요')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: '곡 만들기' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('region', { name: 'Hype Boy (Remix)' })).queryByRole('button', { name: '곡 더 보기' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
 });
 
 describe('곡이 없을 때와 상태 화면', () => {

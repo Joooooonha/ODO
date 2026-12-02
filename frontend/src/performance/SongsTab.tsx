@@ -40,7 +40,13 @@ function SongsContent() {
   const showSkeleton = useDelayedVisible(songs.isPending);
   const isDirector = performance.data?.myRole === 'DIRECTOR';
 
-  const [sheet, setSheet] = useState<{ song: Song | null } | null>(null);
+  // 닫히는 동안 제목이 바뀌지 않도록, 열림과 고르던 곡을 따로 둔다(곡은 다 닫힌 뒤에 비운다)
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetSong, setSheetSong] = useState<Song | null>(null);
+  const openSheet = (song: Song | null) => {
+    setSheetSong(song);
+    setSheetOpen(true);
+  };
   const [deleting, setDeleting] = useState<Song | null>(null);
 
   const remove = useMutation({
@@ -49,8 +55,11 @@ function SongsContent() {
     onError: (error) => {
       const code = error instanceof ApiError ? error.code : null;
       if (code === 'SONG_NOT_FOUND') showToast('이미 없는 곡이에요');
-      else if (code === 'NOT_SONG_DIRECTOR') showToast('이 일을 할 권한이 없어요');
-      else showToast(errorMessage(error));
+      else if (code === 'NOT_SONG_DIRECTOR') {
+        showToast('이 일을 할 권한이 없어요');
+        // 내 역할이 바뀌었을 수 있어 공연 상세도 다시 불러온다
+        void queryClient.invalidateQueries({ queryKey: performanceQuery(performanceId).queryKey });
+      } else showToast(errorMessage(error));
     },
     onSettled: () => {
       setDeleting(null);
@@ -75,7 +84,7 @@ function SongsContent() {
 
   const createAction = isDirector && (
     <BottomAction screen="gray">
-      <Button variant="primary" onClick={() => setSheet({ song: null })}>
+      <Button variant="primary" onClick={() => openSheet(null)}>
         곡 만들기
       </Button>
     </BottomAction>
@@ -103,7 +112,7 @@ function SongsContent() {
                     <MoreMenu
                       label="곡 더 보기"
                       items={[
-                        { label: '이름 수정', onSelect: () => setSheet({ song }) },
+                        { label: '이름 수정', onSelect: () => openSheet(song) },
                         { label: '삭제', onSelect: () => setDeleting(song), danger: true },
                       ]}
                     />
@@ -116,9 +125,10 @@ function SongsContent() {
       )}
       <SongSheet
         performanceId={performanceId}
-        song={sheet?.song ?? null}
-        open={sheet !== null}
-        onOpenChange={(open) => !open && setSheet(null)}
+        song={sheetSong}
+        open={sheetOpen}
+        onOpenChange={(open) => !open && setSheetOpen(false)}
+        onOpenChangeComplete={(open) => !open && setSheetSong(null)}
       />
       <ConfirmDialog
         open={deleting !== null}
