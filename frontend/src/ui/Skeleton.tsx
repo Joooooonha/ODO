@@ -12,8 +12,7 @@ export function SkeletonBlock({ width = '100%', height = 16 }: { width?: CSSProp
 /** 뼈대 화면을 감싼다. 화면 읽기 프로그램에는 "불러오는 중"으로 읽힌다 */
 export function Skeleton({ children }: { children: ReactNode }) {
   return (
-    <div role="status" aria-busy="true" className={styles.skeleton}>
-      <span className="sr-only">불러오는 중</span>
+    <div role="status" aria-label="불러오는 중" aria-busy="true" className={styles.skeleton}>
       {children}
     </div>
   );

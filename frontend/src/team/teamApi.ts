@@ -76,3 +76,75 @@ export function useCancelJoinRequest() {
       ]),
   });
 }
+
+// 팀 탭이 쓰는 API
+
+export interface TeamInfo {
+  id: number;
+  name: string;
+  description: string | null;
+  leaderName: string;
+  myRole: 'LEADER' | 'MEMBER';
+}
+
+export interface TeamMember {
+  accountId: number;
+  name: string;
+  generation: number | null;
+  role: 'LEADER' | 'MEMBER';
+}
+
+export interface PendingRequest {
+  requestId: number;
+  accountId: number;
+  name: string;
+  generation: number | null;
+  requestedAt: string;
+}
+
+export const teamQuery = (teamId: number) =>
+  queryOptions({ queryKey: ['teams', teamId, 'info'], queryFn: () => api<TeamInfo>(`/api/teams/${teamId}`) });
+
+export const membersQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ['teams', teamId, 'members'],
+    queryFn: () => api<TeamMember[]>(`/api/teams/${teamId}/members`),
+  });
+
+/** 팀장만 부른다 */
+export const teamJoinRequestsQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ['teams', teamId, 'join-requests'],
+    queryFn: () => api<PendingRequest[]>(`/api/teams/${teamId}/join-requests`),
+  });
+
+/** 팀장만 부른다 */
+export const inviteCodeQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ['teams', teamId, 'invite-code'],
+    queryFn: () => api<{ inviteCode: string }>(`/api/teams/${teamId}/invite-code`),
+  });
+
+/** 팀 탭의 연습실 행은 개수만 쓴다(03_Schedule_spec.md의 연습실 목록) */
+export const practiceRoomsQuery = (teamId: number) =>
+  queryOptions({
+    queryKey: ['teams', teamId, 'practice-rooms'],
+    queryFn: () => api<unknown[]>(`/api/teams/${teamId}/practice-rooms`),
+  });
+
+export const approveRequest = (teamId: number, requestId: number) =>
+  api<TeamMember>(`/api/teams/${teamId}/join-requests/${requestId}/approve`, { method: 'POST' });
+
+export const rejectRequest = (teamId: number, requestId: number) =>
+  api<void>(`/api/teams/${teamId}/join-requests/${requestId}/reject`, { method: 'POST' });
+
+export const regenerateInviteCode = (teamId: number) =>
+  api<{ inviteCode: string }>(`/api/teams/${teamId}/invite-code`, { method: 'POST' });
+
+export const updateMyGeneration = (teamId: number, generation: number | null) =>
+  api<TeamMember>(`/api/teams/${teamId}/members/me`, { method: 'PATCH', body: { generation } });
+
+/** "24기 김서연", 기수가 없으면 이름만 */
+export function memberLabel({ name, generation }: { name: string; generation: number | null }): string {
+  return generation === null ? name : `${generation}기 ${name}`;
+}

@@ -10,6 +10,8 @@ export interface ListRowProps {
   description?: ReactNode;
   /** 오른쪽의 시각이나 상태 */
   trailing?: ReactNode;
+  /** 맨 앞에 두는 것(아바타). 종류 아이콘 원과 함께 쓰지 않는다 */
+  leading?: ReactNode;
   /** 맨 앞의 종류 아이콘 원. 한 목록에 종류가 다른 항목이 섞일 때만 쓴다 */
   kindIcon?: LucideIcon;
   /** 보지 않은 항목 */
@@ -31,6 +33,7 @@ export function ListRow({
   title,
   description,
   trailing,
+  leading,
   kindIcon: KindIcon,
   unread = false,
   href,
@@ -41,6 +44,7 @@ export function ListRow({
 }: ListRowProps) {
   const body = (
     <>
+      {leading}
       {KindIcon && (
         <span data-testid="kind-icon" aria-hidden="true" className={styles.kind}>
           <KindIcon size={20} strokeWidth={2} />

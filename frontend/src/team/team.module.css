@@ -1,8 +1,7 @@
-/* 하단 내비게이션이 있는 화면이라 상단 바가 없다. 첫 묶음 위에 여백을 둔다 */
+/* 하단 내비게이션이 있는 화면이라 상단 바가 없다. 첫 묶음 위에 여백을 둔다. 묶음 사이 12px은 Section의 형제 간격이 맡는다 */
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   padding-block: var(--space-4) 0;
 }
 
@@ -49,4 +48,62 @@
   align-items: flex-start;
   gap: var(--space-2);
   color: var(--color-text-secondary);
+}
+
+/* 팀 탭 */
+.teamTab {
+  padding-block: var(--space-4) 0;
+}
+
+.teamTab .stack {
+  padding-block: 0;
+}
+
+.teamName {
+  font-size: var(--text-title-2-size);
+  line-height: var(--text-title-2-line-height);
+  font-weight: var(--text-title-2-weight);
+  letter-spacing: var(--text-title-2-tracking);
+}
+
+.teamDescription {
+  margin-top: var(--space-1);
+  white-space: pre-line;
+}
+
+.teamMeta {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.requestActions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.linkBox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.regenerate {
+  margin-top: var(--space-1);
+  margin-inline-start: calc(var(--space-2) * -1);
 }

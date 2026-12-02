@@ -11,7 +11,6 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { LoginScreen } from '../account/LoginScreen';
-import { MyInfoSection } from '../account/MyInfoSection';
 import { WelcomeScreen } from '../account/WelcomeScreen';
 import { createQueryClient } from '../api/queryClient';
 import { loginHref, sanitizeRedirect } from '../auth/redirect';
@@ -22,6 +21,7 @@ import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
+import { TeamTabScreen } from '../team/TeamTabScreen';
 import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
 import type { ScreenBackground } from './screen';
@@ -63,19 +63,6 @@ function screen(id: string, title: string, background: ScreenBackground) {
   return {
     component: () => <Placeholder id={id} title={title} />,
     staticData: { background },
-  };
-}
-
-/** 팀 탭과 팀이 없을 때: 아직 임시 화면이고, "내 정보" 묶음만 있다(팀 화면 PR에서 채운다) */
-function teamHome(id: string) {
-  return {
-    component: () => (
-      <>
-        <Placeholder id={id} title="팀" />
-        <MyInfoSection />
-      </>
-    ),
-    staticData: { background: 'gray' as const },
   };
 }
 
@@ -141,7 +128,12 @@ function teamScreen<TPath extends string>(path: TPath, id: string, title: string
 }
 
 const teamChildren = [
-  createRoute({ getParentRoute: () => teamRoute, path: '/', ...teamHome('team') }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: '/',
+    component: TeamTabScreen,
+    staticData: { background: 'gray' },
+  }),
 
   // 06_Performance_spec.md, 08_PracticeVideo_spec.md
   teamScreen('performances', 'performances', '공연', 'gray'),
