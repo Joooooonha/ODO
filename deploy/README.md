@@ -21,7 +21,7 @@
 
 ```bash
 sudo ./deploy/node/install-server.sh prepare
-sudo tailscale up
+sudo tailscale up --ssh=false
 sudo ./deploy/node/install-server.sh k3s
 sudo kubectl apply -k deploy/k8s/cluster
 ```
@@ -30,9 +30,23 @@ sudo kubectl apply -k deploy/k8s/cluster
 
 ### GitHub Actions가 클러스터에 닿게 하기
 
-1. Tailscale 관리 화면의 Access controls에 태그 `tag:ci`를 만들고, `tag:ci`가 서버 노드의 6443 포트에만 닿게 한다.
-2. Tailscale에서 OAuth 클라이언트를 만든다(범위: auth keys 쓰기, 태그 `tag:ci`). GitHub 저장소 비밀값 `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`에 넣는다.
-3. 서버 노드에서 배포 계정의 kubeconfig를 만들어 GitHub 저장소 비밀값 `KUBE_CONFIG`에 넣는다. 주소는 서버 노드의 Tailscale 주소다.
+1. Tailscale 관리 화면의 Access controls에서 `tag:ci`가 서버 노드의 6443 포트에만 닿게 한다. 기존 정책은 그대로 두고 아래를 더한다. 정책에 모두를 허용하는 규칙(`"src": ["*"]`, `"dst": ["*"]`)이 있으면 `tag:ci`도 모든 곳에 닿으므로, 그 규칙은 소유자나 `autogroup:member`로 좁힌다.
+
+```jsonc
+"grants": [
+  // 기존 규칙들 …
+  { "src": ["tag:ci"], "dst": ["host:odo-node-1"], "ip": ["tcp:6443"] },
+],
+"tagOwners": {
+  "tag:ci": ["autogroup:admin"],
+},
+"hosts": {
+  "odo-node-1": "<서버 노드의 Tailscale 주소>",
+},
+```
+
+2. Tailscale에서 OAuth 클라이언트를 만든다. 관리 화면 Settings → Trust credentials(예전 이름 OAuth clients)에서 범위는 Auth Keys 쓰기, 태그는 `tag:ci`로 한다. GitHub 저장소 비밀값 `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`에 넣는다.
+3. 서버 노드에서 배포 계정의 kubeconfig를 만들어 GitHub 저장소 비밀값 `KUBE_CONFIG`에 넣는다. 주소는 서버 노드의 Tailscale 주소다. 출력에 토큰이 있으니 화면을 캡처하지 않고, 붙여 넣은 뒤 `unset TOKEN CA; clear`로 지운다.
 
 ```bash
 TOKEN=$(sudo kubectl -n odo get secret deployer-token -o jsonpath='{.data.token}' | base64 -d)
@@ -60,9 +74,10 @@ EOF
 
 ### GitHub
 
-- 저장소 Settings → Environments에 `production`을 만든다(배포 작업이 이 환경을 쓴다).
-- 첫 배포 뒤 GHCR 패키지 `odo-api`, `odo-web`의 공개 범위를 Public으로 바꾼다. 처음 올린 패키지는 비공개라 클러스터가 받지 못한다. 이미지에는 비밀값이 없다.
-- `main` 브랜치 보호: PR 필수, 필수 검사 `ci / backend`, `ci / frontend`.
+- 배포 작업이 쓰는 환경 `production`은 배포 워크플로가 처음 실행될 때 GitHub가 자동으로 만든다. 따로 만들 필요는 없다.
+- 첫 배포 뒤 GHCR 패키지 `odo-api`, `odo-web`의 공개 범위를 Public으로 바꾼다. 처음 올린 패키지는 비공개라 클러스터가 받지 못한다. 이미지에는 비밀값이 없다. 이미 올라간 이미지로 다시 배포하려면 실패한 실행에서 Re-run failed jobs를 누른다.
+- `main` 브랜치 보호: Settings → Rules → Rulesets에서 기본 브랜치에 ruleset을 만든다. 삭제 금지, 강제 푸시 금지, PR 필수(혼자 작업하므로 승인 수 0), 필수 검사 `backend`, `frontend`.
+  - 검사 목록에는 `test / backend`, `test / frontend`도 보인다. 이것은 `main` 머지 뒤 배포 워크플로가 부른 검사라서 PR에서는 돌지 않는다. 이것을 고르면 PR이 끝나지 않는 검사를 기다려 머지할 수 없다.
 
 ### Cloudflare
 
