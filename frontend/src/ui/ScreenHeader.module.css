@@ -23,7 +23,19 @@
   border-bottom-color: var(--color-border);
 }
 
+/* 오른쪽 끝에 두고, 긴 제목이 밀어내지 않게 제목이 줄어든다 */
+.action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
 .title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-title-3-size);
   line-height: var(--text-title-3-line-height);
   font-weight: var(--text-title-3-weight);
