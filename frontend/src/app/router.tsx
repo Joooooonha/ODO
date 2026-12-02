@@ -24,7 +24,8 @@ import { PerformanceListScreen } from '../performance/PerformanceListScreen';
 import { MembersAddScreen } from '../performance/MembersAddScreen';
 import { MembersTab } from '../performance/MembersTab';
 import { SongsTab } from '../performance/SongsTab';
-import { TabPlaceholder } from '../performance/TabPlaceholder';
+import { VideosTab } from '../performance/VideosTab';
+import { VideoUploadScreen } from '../performance/VideoUploadScreen';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
@@ -174,7 +175,7 @@ const teamChildren = [
     createRoute({
       getParentRoute: () => performanceDetailLayout,
       path: 'performances/$performanceId/videos',
-      component: () => <TabPlaceholder id="performance-videos" text="연습 영상은 곧 만나요" />,
+      component: VideosTab,
       staticData: { background: 'gray' },
     }),
     createRoute({
@@ -190,7 +191,12 @@ const teamChildren = [
       staticData: { background: 'gray' },
     }),
   ]),
-  teamScreen('performances/$performanceId/videos/new', 'video-upload', '영상 올리기', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'performances/$performanceId/videos/new',
+    component: VideoUploadScreen,
+    staticData: { background: 'white' },
+  }),
   createRoute({
     getParentRoute: () => teamRoute,
     path: 'performances/$performanceId/members/add',

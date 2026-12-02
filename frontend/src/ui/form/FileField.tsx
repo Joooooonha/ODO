@@ -23,6 +23,8 @@ interface FileFieldProps {
   maxBytes: number;
   typeError: string;
   sizeError: string;
+  /** 칸 아래 안내(예: "mp4, mov · 1GB까지"). 오류가 있으면 오류가 대신 보인다 */
+  hint?: string;
 }
 
 /**
@@ -86,6 +88,7 @@ export function FileField(props: FileFieldProps) {
         </Button>
       </div>
       <div className={styles.below}>
+        {!error && props.hint && <span className={styles.description}>{props.hint}</span>}
         <FieldError id={errorId} message={error} />
       </div>
     </div>
