@@ -1,0 +1,80 @@
+/* 로그인: 그림 없이 글자만 */
+.login {
+  padding-block: var(--space-12) var(--space-6);
+}
+
+.logo {
+  font-size: var(--text-display-size);
+  line-height: var(--text-display-line-height);
+  font-weight: var(--text-display-weight);
+  letter-spacing: var(--text-display-tracking);
+}
+
+.intro {
+  margin-top: var(--space-3);
+  font-size: var(--text-title-2-size);
+  line-height: var(--text-title-2-line-height);
+  font-weight: var(--text-title-2-weight);
+  letter-spacing: var(--text-title-2-tracking);
+}
+
+.secondary {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.notice {
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* 카카오 로그인 버튼: 카카오 공식 디자인 가이드(DESIGN.md 2번) */
+.kakao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-kakao-bg);
+  color: var(--color-kakao-text);
+  font-family: var(--font-system);
+  font-size: var(--text-body-strong-size);
+  line-height: var(--text-body-strong-line-height);
+  font-weight: var(--text-body-strong-weight);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kakaoLabel {
+  opacity: 0.85;
+}
+
+/* 이름 확인 */
+.welcome {
+  padding-block: var(--space-6);
+}
+
+.title {
+  font-size: var(--text-title-1-size);
+  line-height: var(--text-title-1-line-height);
+  font-weight: var(--text-title-1-weight);
+  letter-spacing: var(--text-title-1-tracking);
+}
+
+.lead {
+  margin-block: var(--space-2) var(--space-8);
+  color: var(--color-text-secondary);
+}
+
+/* 내 정보 */
+.myInfo {
+  margin-top: var(--space-3);
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
