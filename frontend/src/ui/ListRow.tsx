@@ -14,6 +14,8 @@ export interface ListRowProps {
   leading?: ReactNode;
   /** 맨 앞의 종류 아이콘 원. 한 목록에 종류가 다른 항목이 섞일 때만 쓴다 */
   kindIcon?: LucideIcon;
+  /** 지금 고른 항목(예: 지금 팀). 화면 읽기 프로그램에 aria-current로 알린다. 시각 표시(체크)는 trailing으로 둔다 */
+  current?: boolean;
   /** 보지 않은 항목 */
   unread?: boolean;
   /** 다른 화면으로 가는 행. 링크가 되고 오른쪽 끝에 꺾쇠를 둔다 */
@@ -36,6 +38,7 @@ export function ListRow({
   leading,
   kindIcon: KindIcon,
   unread = false,
+  current = false,
   href,
   onClick,
   chevron = false,
@@ -78,7 +81,13 @@ export function ListRow({
     );
   } else if (onClick) {
     main = (
-      <button type="button" onClick={onClick} className={styles.main} data-interactive="">
+      <button
+        type="button"
+        onClick={onClick}
+        className={styles.main}
+        data-interactive=""
+        aria-current={current ? 'true' : undefined}
+      >
         {body}
       </button>
     );

@@ -1,0 +1,43 @@
+/* 높이 56px + 위쪽 safe-area. 화면 맨 위에 고정한다(DESIGN.md 6번 "상단 바") */
+.spacer {
+  height: calc(var(--nav-height) + env(safe-area-inset-top));
+}
+
+.bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  height: calc(var(--nav-height) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid transparent;
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+[data-background='gray'] .bar {
+  background: var(--color-bg-subtle);
+}
+
+.bar[data-scrolled] {
+  border-bottom-color: var(--color-border);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  max-width: var(--layout-content-width);
+  height: 100%;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* PC에서는 위쪽 가로 바가 팀 바꾸기를 맡는다 */
+@media (min-width: 1024px) {
+  .spacer,
+  .bar {
+    display: none;
+  }
+}

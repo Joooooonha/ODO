@@ -29,29 +29,6 @@
   width: var(--top-bar-team-slot-width);
 }
 
-.teamButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-/* 팀 이름: --text-title-3, 한 줄, 넘치면 말줄임(DESIGN.md 6번 "팀 바꾸기 자리") */
-.teamName {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--text-title-3-size);
-  line-height: var(--text-title-3-line-height);
-  font-weight: var(--text-title-3-weight);
-}
-
 .menu {
   display: flex;
   flex: 1;
