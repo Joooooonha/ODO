@@ -4,10 +4,24 @@
   z-index: 9;
 }
 
-/* PC: 위쪽 바 바로 아래 */
+/*
+ * 상단 바가 있는 화면에서는 그 바로 아래에 붙는다(PR 34 리뷰). 안 그러면 스크롤할 때 띠가 상단 바의 버튼을 가린다.
+ * 휴대폰: 팀 바꾸기 상단 바(team-bar)나 하위 화면의 상단 바(page-header) 아래
+ */
+:global(:root):has(:global([data-testid='team-bar'])) .region,
+:global(:root):has(:global([data-testid='page-header'])) .region {
+  top: calc(var(--nav-height) + env(safe-area-inset-top));
+}
+
+/* PC: 위쪽 가로 바 바로 아래. 하위 화면의 상단 바가 있으면 그 아래(위쪽 바의 높이 + 상단 바의 높이) */
 @media (min-width: 1024px) {
-  .region {
+  .region,
+  :global(:root):has(:global([data-testid='team-bar'])) .region {
     top: var(--nav-height);
+  }
+
+  :global(:root):has(:global([data-testid='page-header'])) .region {
+    top: calc(var(--nav-height) * 2);
   }
 }
 
