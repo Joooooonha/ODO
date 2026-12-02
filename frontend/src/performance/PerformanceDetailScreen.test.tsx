@@ -136,6 +136,24 @@ describe('공연 수정(팀장)', () => {
   });
 });
 
+describe('공연 수정에서 권한이 없음(PR 35 리뷰)', () => {
+  it('403을 받으면 토스트를 띄우고 시트를 닫는다(다시 저장을 눌러 같은 실패를 겪지 않게)', async () => {
+    server.use(refreshOk);
+    const api = performanceServer({
+      updateResponse: () => HttpResponse.json({ code: 'NOT_TEAM_LEADER' }, { status: 403 }),
+    });
+    openApp('/teams/7/performances/3/videos');
+    fireEvent.click(await screen.findByRole('button', { name: '더 보기' }));
+    const menu = await screen.findByRole('dialog', { name: '더 보기' });
+    fireEvent.click(within(menu).getByRole('button', { name: '공연 수정' }));
+    const sheet = await screen.findByRole('dialog', { name: '공연 수정' });
+    fireEvent.click(within(sheet).getByRole('button', { name: '저장' }));
+    expect(await screen.findByText('이 일을 할 권한이 없어요')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '공연 수정' })).not.toBeInTheDocument());
+    expect(api.calls).toEqual(['PUT /api/performances/3']);
+  });
+});
+
 describe('공연 상세: 상태 화면', () => {
   it.each([
     [

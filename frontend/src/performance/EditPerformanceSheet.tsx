@@ -60,8 +60,10 @@ function EditForm({ performance, onSaved }: { performance: PerformanceDetail; on
       } else if (code === 'INVALID_PERFORMANCE_DESCRIPTION') {
         form.setError('description', { message: PERFORMANCE_DESCRIPTION_ERROR }, { shouldFocus: true });
       } else if (code === 'NOT_TEAM_LEADER') {
+        // 권한이 없으니 시트를 닫고 화면을 다시 불러온다(다시 저장을 눌러 같은 실패를 겪지 않게)
         showToast('이 일을 할 권한이 없어요');
         void queryClient.invalidateQueries({ queryKey: teamQuery(performance.teamId).queryKey });
+        onSaved();
       } else {
         setError(failure);
       }
