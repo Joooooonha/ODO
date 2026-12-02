@@ -50,6 +50,11 @@
   --text-display-weight: 800;
   --text-display-tracking: -0.02em;
 
+  /* 공연 이름 타일의 첫 글자(6번 "아바타"): 20px 굵기 800 */
+  --text-tile-size: 1.25rem;
+  --text-tile-line-height: 1;
+  --text-tile-weight: 800;
+
   --text-title-1-size: 1.375rem;
   --text-title-1-line-height: 1.35;
   --text-title-1-weight: 800;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { countChars } from '../ui/form/countChars';
 
 // 팀 만들기와 입장 요청의 입력 규칙. 02_TeamSpace_spec.md "팀 스페이스 만들 때", "기수", 화면 섹션의 "상태별 화면"
 
@@ -16,7 +17,7 @@ export const teamNameSchema = z
 export const teamDescriptionSchema = z
   .string()
   .transform((value) => value.normalize('NFC'))
-  .refine((value) => [...value].length <= 100, TEAM_DESCRIPTION_ERROR)
+  .refine((value) => countChars(value) <= 100, TEAM_DESCRIPTION_ERROR)
   .transform((value) => (value === '' ? null : value));
 
 /** 입력칸의 글(1~999 또는 빈 칸)을 숫자나 null(기수 없음)로 */

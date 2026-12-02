@@ -344,3 +344,17 @@ input[type='date'].control {
   line-height: var(--text-caption-line-height);
   font-variant-numeric: tabular-nums;
 }
+
+/* 비활성 체크박스: 투명도가 아니라 비활성 색을 쓴다(DESIGN.md 6번 "버튼"의 비활성과 같은 방식) */
+.checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.checkbox:disabled .box {
+  border-color: var(--color-border);
+}
+
+.checkbox[aria-checked='true']:disabled .box {
+  border-color: var(--color-text-disabled);
+  background: var(--color-text-disabled);
+}

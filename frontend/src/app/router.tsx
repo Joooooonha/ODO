@@ -18,6 +18,10 @@ import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
+import { PerformanceCreateScreen } from '../performance/PerformanceCreateScreen';
+import { PerformanceDetailLayout } from '../performance/PerformanceDetailLayout';
+import { PerformanceListScreen } from '../performance/PerformanceListScreen';
+import { TabPlaceholder } from '../performance/TabPlaceholder';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
@@ -127,6 +131,12 @@ function teamScreen<TPath extends string>(path: TPath, id: string, title: string
   return createRoute({ getParentRoute: () => teamRoute, path, ...screen(id, title, background) });
 }
 
+const performanceDetailLayout = createRoute({
+  getParentRoute: () => teamRoute,
+  id: 'performance-detail',
+  component: PerformanceDetailLayout,
+});
+
 const teamChildren = [
   createRoute({
     getParentRoute: () => teamRoute,
@@ -136,8 +146,18 @@ const teamChildren = [
   }),
 
   // 06_Performance_spec.md, 08_PracticeVideo_spec.md
-  teamScreen('performances', 'performances', '공연', 'gray'),
-  teamScreen('performances/new', 'performance-new', '공연 만들기', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'performances',
+    component: PerformanceListScreen,
+    staticData: { background: 'gray' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'performances/new',
+    component: PerformanceCreateScreen,
+    staticData: { background: 'white' },
+  }),
   createRoute({
     getParentRoute: () => teamRoute,
     path: 'performances/$performanceId',
@@ -146,10 +166,28 @@ const teamChildren = [
       throw redirect({ to: '/teams/$teamId/performances/$performanceId/videos', params, replace: true });
     },
   }),
-  teamScreen('performances/$performanceId/videos', 'performance-videos', '공연 상세: 영상', 'gray'),
+  // 공연 상세: 상단 바와 탭을 가진 틀 하나에 영상, 곡, 명단 탭 화면이 들어간다(탭을 옮겨도 상단 바가 다시 그려지지 않는다)
+  performanceDetailLayout.addChildren([
+    createRoute({
+      getParentRoute: () => performanceDetailLayout,
+      path: 'performances/$performanceId/videos',
+      component: () => <TabPlaceholder id="performance-videos" text="연습 영상은 곧 만나요" />,
+      staticData: { background: 'gray' },
+    }),
+    createRoute({
+      getParentRoute: () => performanceDetailLayout,
+      path: 'performances/$performanceId/songs',
+      component: () => <TabPlaceholder id="performance-songs" text="곡은 곧 만나요" />,
+      staticData: { background: 'gray' },
+    }),
+    createRoute({
+      getParentRoute: () => performanceDetailLayout,
+      path: 'performances/$performanceId/members',
+      component: () => <TabPlaceholder id="performance-members" text="명단은 곧 만나요" />,
+      staticData: { background: 'gray' },
+    }),
+  ]),
   teamScreen('performances/$performanceId/videos/new', 'video-upload', '영상 올리기', 'white'),
-  teamScreen('performances/$performanceId/songs', 'performance-songs', '공연 상세: 곡', 'gray'),
-  teamScreen('performances/$performanceId/members', 'performance-members', '공연 상세: 명단', 'gray'),
   teamScreen('performances/$performanceId/members/add', 'performance-members-add', '명단에 추가', 'white'),
   teamScreen('videos/$videoId', 'video-detail', '영상 상세', 'video'),
   teamScreen('videos/$videoId/edit', 'video-edit', '영상 정보 수정', 'white'),
