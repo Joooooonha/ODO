@@ -24,6 +24,22 @@ prepare() {
   echo "다음: sudo tailscale up --ssh=false 로 Tailscale에 로그인한 뒤 sudo $0 k3s"
 }
 
+# 설치 스크립트는 k3s 서비스를 띄우자마자 끝나서, API 서버가 아직 준비되지 않았을 수 있다.
+# 그때 상태 확인이 실패해 set -e로 스크립트가 멈추지 않도록 준비될 때까지 다시 시도한다.
+wait_secrets_encryption() {
+  local out=""
+  for _ in $(seq 1 24); do
+    if out="$(k3s secrets-encrypt status 2>&1)"; then
+      echo "${out}"
+      return 0
+    fi
+    sleep 5
+  done
+  echo "${out}" >&2
+  echo "120초 안에 k3s가 준비되지 않았다. 잠시 뒤 sudo k3s secrets-encrypt status 로 다시 확인한다" >&2
+  exit 1
+}
+
 install_k3s() {
   local ts_ip
   if ! ts_ip="$(tailscale ip -4 2> /dev/null)"; then
@@ -39,7 +55,7 @@ install_k3s() {
     --tls-san "${ts_ip}" \
     --disable servicelb \
     --write-kubeconfig-mode 600
-  k3s secrets-encrypt status
+  wait_secrets_encryption
   echo "k3s $(k3s --version | head -1) 설치 완료. 노드를 추가할 때 이 버전을 K3S_VERSION으로 쓴다."
 }
 
