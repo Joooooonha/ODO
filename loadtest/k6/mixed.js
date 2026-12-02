@@ -57,6 +57,13 @@ function iterationStages(share) {
 
 const vusConfig = config.vus ?? {};
 
+/** 가장 큰 단체 연습 팀의 인원. 배치 하나에 그만큼을 한 번에 보낸다. */
+function largestGroupTeamSize() {
+	let largest = 1;
+	for (let i = 0; i < groupTeams.length; i++) largest = Math.max(largest, teams[groupTeams[i]].members.length);
+	return largest;
+}
+
 function scenarios() {
 	// 준비 구간은 본 구간이 시작하기 전에 끝나게 둔다(maxDuration, gracefulStop 0). 겹치면 k6가 두 구간의 가상 사용자를 따로 두어
 	// 번호가 목록보다 커진다. 겹치지 않으면 본 구간이 준비 구간의 가상 사용자(로그인을 마친)를 그대로 이어 쓴다.
@@ -139,8 +146,17 @@ export const options = {
 	// 실제 주소(url)와 기타 태그는 지표에 넣지 않는다. 팀이나 영상마다 시계열이 생기지 않게 한다(13 spec의 "결과 보내기 규칙")
 	systemTags: ['status', 'method', 'name', 'scenario', 'expected_response', 'check', 'error_code'],
 	tags: { role: ROLE },
+	// 단체 연습의 배치를 나누지 않고 한 번에 보낸다. k6 기본값은 호스트당 6개, 배치당 20개다(PR #33 리뷰)
+	batchPerHost: 0,
+	batch: largestGroupTeamSize(),
 	discardResponseBodies: false,
 };
+
+// 검증(K8): 단체 연습의 배치를 나누지 않고 한 번에 보내는 설정인지 시작할 때 확인한다. 아니면 팀원 15명의 요청이 6개씩 차례로 나가
+// 재생 수 몰림(V2)이 실제보다 약해진다. 이 설정이 실제로 동시에 보낸다는 것은 PR #33 리뷰에서 k6 2.3.0으로 확인했다(13 spec).
+if (ROLE === 'group' && (options.batchPerHost !== 0 || options.batch < largestGroupTeamSize())) {
+	throw new Error(`단체 연습의 배치 설정이 맞지 않다: batchPerHost=${options.batchPerHost}(0이어야 함), batch=${options.batch}(${largestGroupTeamSize()} 이상이어야 함)`);
+}
 
 // 가상 사용자마다의 상태. 이 가상 사용자의 메모리에만 있다.
 let mine = null;

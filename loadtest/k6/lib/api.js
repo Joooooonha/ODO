@@ -20,7 +20,10 @@ export function request(session, method, name, path, body, expected = 200) {
 	return res;
 }
 
-/** 같은 요청을 여러 계정이 동시에 보낸다(단체 연습). items마다 { session, path, body }. */
+/**
+ * 같은 요청을 여러 계정이 동시에 보낸다(단체 연습). items마다 { session, path, body }.
+ * k6는 기본으로 한 배치를 호스트당 6개씩 나눠 보내므로 mixed.js가 batchPerHost를 0으로 둔다(PR #33 리뷰, 검증 K8).
+ */
 export function batch(method, name, items, expected = 200) {
 	const requests = items.map(({ session, path, body }) => ({
 		method,

@@ -14,6 +14,14 @@ OUT_DIR=${OUT_DIR:-./out}
 K6=${K6:-k6}
 mkdir -p "$OUT_DIR"
 
+# 확장(xk6-sse)이 든 k6를 먼저 한 번 받아 둔다. 네 실행이 같은 것을 동시에 받지 않게 한다. 받기는 Grafana의 서버에서 하며 몇 분이
+# 걸릴 수 있다. 받은 것은 ~/.cache/k6에 남아 다음 실행부터는 바로 쓴다(Docker로 돌리면 이 폴더를 마운트해 둔다).
+# inspect는 시스템 환경 변수를 스크립트에 넘기지 않으므로 ROLE을 -e로 준다.
+if ! "$K6" inspect -e ROLE=stream mixed.js >"$OUT_DIR/provision.log" 2>&1; then
+	echo "k6 준비 실패 ($OUT_DIR/provision.log)"
+	exit 1
+fi
+
 pids=""
 for role in individual group manager stream; do
 	ROLE=$role "$K6" run --quiet --out "csv=$OUT_DIR/$role.csv" "$@" mixed.js >"$OUT_DIR/$role.log" 2>&1 &
