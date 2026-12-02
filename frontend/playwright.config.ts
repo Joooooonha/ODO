@@ -16,7 +16,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `VITE_COMPONENT_GALLERY=true node_modules/.bin/vite build && node_modules/.bin/vite preview --port ${PORT} --strictPort`,
+    // 프록시 대상(백엔드)을 아무도 듣지 않는 주소로 고정한다. 로컬에 백엔드가 떠 있으면 그 백엔드가 카카오나 개발 서버(5173)로
+    // 되돌려 보내 PWA 테스트(카카오 주소는 서버로 간다)의 결과가 달라지기 때문이다. 브라우저 테스트는 API를 모두 흉내 낸다.
+    command: `ODO_BACKEND_URL=http://127.0.0.1:9 VITE_COMPONENT_GALLERY=true node_modules/.bin/vite build && ODO_BACKEND_URL=http://127.0.0.1:9 node_modules/.bin/vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

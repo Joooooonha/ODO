@@ -107,3 +107,17 @@
   margin-top: var(--space-1);
   margin-inline-start: calc(var(--space-2) * -1);
 }
+
+/* 팀 바꾸기 */
+.switchPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.switchTrailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}

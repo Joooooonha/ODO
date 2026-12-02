@@ -8,6 +8,7 @@ import { BottomNav } from './BottomNav';
 import { navStateOf, teamIdFromPath } from './navigation';
 import { OfflineBanner } from './OfflineBanner';
 import { SessionUnavailable } from './SessionUnavailable';
+import { TeamBar } from './TeamBar';
 import { applyThemeColor } from './screen';
 import { TopBar } from './TopBar';
 
@@ -51,6 +52,12 @@ function ShellView({ teams }: { teams: MyTeam[] | undefined }) {
   const teamId = resolveTeamId({ pathTeamId, accountId, teams });
   const teamName = teams?.find((team) => team.id === teamId)?.name ?? null;
   const showBottomNav = nav?.topLevel ?? false;
+  // 휴대폰의 상단 바(팀 바꾸기)는 팀이 정해진 최상위 화면(공연, 일정, 팀)에만 둔다. 홈과 알림함은 모든 팀을 모아 보여 준다
+  const showTeamBar =
+    nav !== null &&
+    nav.topLevel &&
+    pathTeamId !== null &&
+    (nav.section === 'performances' || nav.section === 'schedules' || nav.section === 'team');
 
   useEffect(() => {
     applyThemeColor(background);
@@ -63,7 +70,8 @@ function ShellView({ teams }: { teams: MyTeam[] | undefined }) {
 
   return (
     <div className={styles.shell} data-background={background} data-bottom-nav={showBottomNav || undefined}>
-      {nav && <TopBar state={nav} teamId={teamId} teamName={teamName} />}
+      {nav && <TopBar state={nav} teamId={teamId} teamName={teamName} teams={teams} />}
+      {showTeamBar && <TeamBar teams={teams} teamId={teamId} teamName={teamName} section={nav.section} />}
       <OfflineBanner />
       <main data-testid="content-column" className={background === 'video' ? styles.wide : styles.column}>
         <Outlet />

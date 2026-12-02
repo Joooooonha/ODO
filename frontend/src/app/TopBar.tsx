@@ -1,4 +1,6 @@
-import { Bell, ChevronDown } from 'lucide-react';
+import { Bell } from 'lucide-react';
+import { TeamSwitchPopoverButton } from '../team/TeamSwitchButtons';
+import type { MyTeam } from '../team/currentTeam';
 import { NavLink } from './NavLink';
 import { ariaCurrentOf } from './navItems';
 import { NAV_LABELS, navHref, type NavSection, type NavState } from './navigation';
@@ -9,12 +11,13 @@ interface TopBarProps {
   teamId: number | null;
   /** 지금 팀의 이름. 팀 목록을 받기 전이면 null */
   teamName: string | null;
+  teams: MyTeam[] | undefined;
 }
 
 const TEXT_SECTIONS: readonly NavSection[] = ['home', 'performances', 'schedules', 'team'];
 
 /** PC 위쪽 가로 바. 하위 화면에서도 그대로 둔다(DESIGN.md 6번) */
-export function TopBar({ state, teamId, teamName }: TopBarProps) {
+export function TopBar({ state, teamId, teamName, teams }: TopBarProps) {
   // 홈과 알림함은 모든 팀을 모아 보여 주므로 팀 바꾸기 자리를 비워 둔다
   const showTeamSwitch = state.section !== 'home' && state.section !== 'notifications';
   const bellCurrent = ariaCurrentOf('notifications', state);
@@ -24,15 +27,7 @@ export function TopBar({ state, teamId, teamName }: TopBarProps) {
       <div data-testid="top-bar-inner" className={styles.inner}>
         <div data-testid="team-switch-slot" className={styles.teamSlot}>
           {showTeamSwitch && (
-            // 팀 바꾸기 팝오버는 공통 부품(시트와 팝오버)이 생긴 뒤 팀 스페이스 화면 PR에서 연결한다
-            <button
-              type="button"
-              aria-label={teamName ? `${teamName}, 팀 바꾸기` : '팀 바꾸기'}
-              className={styles.teamButton}
-            >
-              <span className={styles.teamName}>{teamName}</span>
-              <ChevronDown aria-hidden size={20} />
-            </button>
+            <TeamSwitchPopoverButton teams={teams} teamId={teamId} teamName={teamName} section={state.section} />
           )}
         </div>
         <nav aria-label="메뉴" className={styles.menu}>

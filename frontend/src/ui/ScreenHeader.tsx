@@ -1,8 +1,8 @@
 import { useCanGoBack, useRouter } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { IconButton } from './IconButton';
 import styles from './ScreenHeader.module.css';
+import { useScrolled } from './useScrolled';
 
 interface ScreenHeaderProps {
   /** 상단 바의 제목. 화면에 큰 제목이 있으면 두지 않는다 */
@@ -18,15 +18,7 @@ interface ScreenHeaderProps {
 export function ScreenHeader({ title, fallback }: ScreenHeaderProps) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const [scrolled, setScrolled] = useState(false);
-
-  // 내용이 밑으로 지나가면 아래에 선을 보인다
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 0);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, []);
+  const scrolled = useScrolled();
 
   function back() {
     if (canGoBack) router.history.back();
