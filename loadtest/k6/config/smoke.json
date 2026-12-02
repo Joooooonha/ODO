@@ -1,0 +1,24 @@
+{
+  "_comment": "검증용 작은 설정(13_LoadTest_spec.md의 \"부하 스크립트 (k6)\"의 검증 K1~K7). 로컬 앱(bootTestRun)과 작은 규모의 seed.sql, tokens.sql을 쓴다. 측정용 숫자는 관측 세션이 따로 정한다.",
+  "baseUrl": "http://host.docker.internal:8080",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "thinkSeconds": [0.2, 0.6],
+  "auth": { "refreshEverySeconds": 20 },
+  "upload": {
+    "enabled": true,
+    "fileSize": 1024,
+    "rewriteHost": { "from": "://localhost:", "to": "://host.docker.internal:" }
+  },
+  "prep": { "duration": "15s" },
+  "flows": {
+    "requestsPerSecond": [
+      { "duration": "20s", "target": 30 },
+      { "duration": "4m", "target": 30 }
+    ],
+    "weeklyCounts": { "groupPractice": 2, "individualPractice": 1.5, "check": 14, "vote": 2 }
+  },
+  "vus": { "individual": 60, "group": 3 },
+  "manager": { "vus": 3, "flowsPerMinute": 6 },
+  "stream": { "connections": 10 },
+  "baseline": { "warmup": "5s", "iterations": 3 }
+}
