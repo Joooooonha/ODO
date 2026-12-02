@@ -16,13 +16,15 @@ interface TextAreaProps {
   label: string;
   placeholder?: string;
   maxLength?: number;
+  /** 칸 아래의 안내. 오류가 있으면 오류 문구가 그 자리를 쓴다 */
+  description?: string;
 }
 
 /**
  * 여러 줄 입력칸. 처음 3줄 높이이고, 글이 늘면 8줄까지 커진 뒤 칸 안에서 스크롤한다(최대 높이는 CSS).
  * DESIGN.md 6번 "여러 줄 입력칸"
  */
-export function TextArea({ name, label, placeholder, maxLength }: TextAreaProps) {
+export function TextArea({ name, label, placeholder, maxLength, description }: TextAreaProps) {
   const id = useId();
   const {
     field: { ref: fieldRef, ...field },
@@ -31,6 +33,7 @@ export function TextArea({ name, label, placeholder, maxLength }: TextAreaProps)
   const value = String(field.value ?? '');
   const error = fieldState.error?.message;
   const errorId = `${id}-error`;
+  const descriptionId = `${id}-description`;
   const element = useRef<HTMLTextAreaElement | null>(null);
   const setRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
@@ -74,12 +77,17 @@ export function TextArea({ name, label, placeholder, maxLength }: TextAreaProps)
         maxLength={maxLength}
         className={`${styles.control} ${styles.textarea}`}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error ? errorId : description ? descriptionId : undefined}
         onChange={field.onChange}
         onBlur={field.onBlur}
       />
       <div className={styles.below}>
         <FieldError id={errorId} message={error} />
+        {!error && description && (
+          <span id={descriptionId} className={styles.description}>
+            {description}
+          </span>
+        )}
         {maxLength !== undefined && <CharCount value={value} max={maxLength} />}
       </div>
     </div>

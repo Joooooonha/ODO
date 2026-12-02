@@ -145,6 +145,11 @@ export function formatVideoTime(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** 날짜: 11월 26일, 올해가 아니면 2025년 11월 26일. 오늘이어도 날짜로 쓴다 */
+export function formatMonthDay(value: DateInput, now: Date = new Date()): string {
+  return monthDay(seoulParts(value), seoulParts(now));
+}
+
 /** 날짜 묶음 머리글: 오늘, 어제, 11월 24일, 2025년 11월 24일 */
 export function formatDateGroup(value: DateInput, now: Date = new Date()): string {
   const at = seoulParts(value);

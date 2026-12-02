@@ -19,6 +19,9 @@ import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
+import { InviteScreen } from '../team/InviteScreen';
+import { NoTeamScreen } from '../team/NoTeamScreen';
+import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
 import type { ScreenBackground } from './screen';
@@ -92,7 +95,8 @@ const welcomeRoute = createRoute({
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invite/$code',
-  ...screen('invite', '초대 확인', 'white'),
+  component: InviteScreen,
+  staticData: { background: 'white' },
 });
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', ...screen('home', '홈', 'gray') });
 const notificationsRoute = createRoute({
@@ -112,12 +116,14 @@ const noTeamRoute = createRoute({
     const teamId = resolveTeamId({ pathTeamId: null, accountId, teams });
     if (teamId !== null) throw redirect({ to: '/teams/$teamId', params: { teamId: String(teamId) }, replace: true });
   },
-  ...teamHome('no-team'),
+  component: NoTeamScreen,
+  staticData: { background: 'gray' },
 });
 const teamNewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/teams/new',
-  ...screen('team-new', '팀 만들기', 'white'),
+  component: TeamCreateScreen,
+  staticData: { background: 'white' },
 });
 
 // 팀 안의 화면

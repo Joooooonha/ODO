@@ -1,0 +1,43 @@
+/* DESIGN.md 6번 "상단 바": 높이 56px + 위쪽 safe-area. 화면 바탕과 같은 색 */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  height: calc(56px + env(safe-area-inset-top));
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding: env(safe-area-inset-top) var(--space-2) 0;
+  border-bottom: 1px solid transparent;
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+[data-background='gray'] .header {
+  background: var(--color-bg-subtle);
+}
+
+.header[data-scrolled] {
+  border-bottom-color: var(--color-border);
+}
+
+.title {
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+/* 태블릿과 PC: 가운데 열 안에 놓는다. PC에서는 위쪽 가로 바 아래에 붙는다 */
+@media (min-width: 768px) {
+  .header {
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .header {
+    top: var(--nav-height);
+  }
+}
