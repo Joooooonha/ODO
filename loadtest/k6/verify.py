@@ -17,23 +17,24 @@ from pathlib import Path
 
 TOLERANCE = 2.0
 
-# spec "사용자 흐름"의 API별 비율(%). 코멘트 작성은 스레드 열기와 답글을 합친다.
+# spec "사용자 흐름"의 API별 비율(%, 주간 202.5회 기준). 코멘트 작성은 스레드 열기와 답글을 합친다.
 RATIO = {
-    ("POST", "/api/practice-videos/{id}/plays"): 22.7,
-    ("GET", "/api/notifications/unseen"): 9.5,
-    ("GET", "/api/schedules/{scheduleId}"): 8.6,
-    ("GET", "/api/notifications"): 7.6,
-    ("PUT", "/api/notifications/opened"): 7.6,
-    ("GET", "/api/teams/{teamId}/schedules"): 7.6,
-    ("GET", "/api/practice-videos/{id}"): 7.6,
-    ("PUT", "/api/practice-videos/{id}/views/me"): 7.6,
-    ("GET", "/api/performances/{performanceId}/practice-videos"): 5.7,
-    ("GET", "/api/practice-videos/{id}/threads"): 5.7,
-    ("GET", "/api/vote-requests/{requestId}"): 3.2,
-    ("GET", "/api/me"): 1.9,
-    ("GET", "/api/teams/{teamId}"): 1.9,
-    ("COMMENT", "코멘트 작성"): 1.9,
-    ("POST", "/api/schedules/{scheduleId}/votes"): 1.1,
+    ("POST", "/api/practice-videos/{id}/plays"): 20.7,
+    ("GET", "/api/notifications/unseen"): 8.6,
+    ("GET", "/api/home"): 8.6,
+    ("GET", "/api/schedules/{scheduleId}"): 7.9,
+    ("GET", "/api/notifications"): 6.9,
+    ("PUT", "/api/notifications/opened"): 6.9,
+    ("GET", "/api/teams/{teamId}/schedules"): 6.9,
+    ("GET", "/api/practice-videos/{id}"): 6.9,
+    ("PUT", "/api/practice-videos/{id}/views/me"): 6.9,
+    ("GET", "/api/performances/{performanceId}/practice-videos"): 5.2,
+    ("GET", "/api/practice-videos/{id}/threads"): 5.2,
+    ("GET", "/api/vote-requests/{requestId}"): 3.0,
+    ("GET", "/api/me"): 1.7,
+    ("GET", "/api/teams/{teamId}"): 1.7,
+    ("COMMENT", "코멘트 작성"): 1.7,
+    ("POST", "/api/schedules/{scheduleId}/votes"): 1.0,
 }
 COMMENT = {("POST", "/api/practice-videos/{id}/threads"), ("POST", "/api/practice-video-threads/{threadId}/comments")}
 

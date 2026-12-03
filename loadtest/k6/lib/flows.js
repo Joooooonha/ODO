@@ -1,7 +1,8 @@
 // 흐름 F1~F4. InternalDocs/Spec/13_LoadTest_spec.md의 "사용자 흐름"과 "부하를 거는 방식".
 // 요청 사이의 생각 시간은 설정의 thinkSeconds(기본 1~5초)다. 한 흐름의 요청 수는 spec의 표와 같다.
-// - F1 연습: 앱 열기 3회(내 정보, 팀, 새 알림 표시) + 영상 목록 3회 + 영상 4개 × (상세, 시청 확인, 재생 수 3회) + 코멘트 목록 3회 + 코멘트 작성 1회 = 30회
-// - F2 확인: 새 알림 표시, 알림 목록, 알림함 열기, 일정 목록, 일정 상세 = 5회
+// - F1 연습: 앱 열기 4회(내 정보, 첫 화면, 팀, 새 알림 표시) + 영상 목록 3회 + 영상 4개 × (상세, 시청 확인, 재생 수 3회) + 코멘트 목록 3회 + 코멘트 작성 1회 = 31회
+// - F2 확인: 첫 화면, 새 알림 표시, 알림 목록, 알림함 열기, 일정 목록, 일정 상세 = 6회
+// 흐름별 요청 수를 바꾸면 mixed.js의 REQUESTS_PER_FLOW도 같이 바꾼다(도착률 계산).
 // - F3 투표: 일정 상세, 투표, 결과 조회 3회 = 5회
 // - F4 관리: 일정 만들기, 일정 수정, 영상 올리기(작은 파일)
 
@@ -49,6 +50,8 @@ export function practice(sessions, team) {
 
 	all(NAMES.me, 'GET', () => '/api/me');
 	think();
+	all(NAMES.home, 'GET', () => '/api/home');
+	think();
 	all(NAMES.team, 'GET', () => `/api/teams/${team.id}`);
 	think();
 	all(NAMES.unseen, 'GET', () => '/api/notifications/unseen');
@@ -95,6 +98,8 @@ function scheduleToOpen(listBody, team) {
 
 /** 확인(F2). */
 export function checkUpdates(session, team) {
+	request(session, 'GET', NAMES.home, '/api/home');
+	think();
 	request(session, 'GET', NAMES.unseen, '/api/notifications/unseen');
 	think();
 	const page = json(request(session, 'GET', NAMES.notifications, '/api/notifications'));
