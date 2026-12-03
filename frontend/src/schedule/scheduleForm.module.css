@@ -1,0 +1,135 @@
+/* 일정 만들기와 수정(흰 바탕). DESIGN.md 6번 "입력칸", "날짜와 시각 입력", "체크박스와 토글", "시트와 대화상자" */
+.form {
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.endHint {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 시트를 열어 고르는 칸 */
+.pickField {
+  margin-bottom: var(--space-4);
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickLabel {
+  flex: none;
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+}
+
+.pickValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickChevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.pickBelow {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+
+.pickDescription {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+/* 투표 부분: 위 칸에서 --space-8 띄운다 */
+.votingGroup {
+  margin-top: var(--space-8);
+}
+
+.votingHint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.closedNote,
+.participantsNote {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+/* 시트 안 */
+.sheetMore {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.importRow {
+  display: flex;
+  justify-content: flex-start;
+  padding-bottom: var(--space-2);
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.memberRow:last-of-type {
+  border-bottom: 0;
+}
+
+.memberPerson {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.memberName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--text-body-strong-weight);
+}

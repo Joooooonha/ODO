@@ -125,11 +125,19 @@ export const inviteCodeQuery = (teamId: number) =>
     queryFn: () => api<{ inviteCode: string }>(`/api/teams/${teamId}/invite-code`),
   });
 
-/** 팀 탭의 연습실 행은 개수만 쓴다(03_Schedule_spec.md의 연습실 목록) */
+/** 연습실 목록의 한 항목. 비밀번호와 메모는 목록에 없다(03_Schedule_spec.md의 연습실 목록) */
+export interface PracticeRoomItem {
+  id: number;
+  name: string;
+  address: string | null;
+  rentalFee: number | null;
+}
+
+/** 팀 탭의 연습실 행은 개수만, 일정의 장소 고르기는 목록을 쓴다 */
 export const practiceRoomsQuery = (teamId: number) =>
   queryOptions({
     queryKey: ['teams', teamId, 'practice-rooms'],
-    queryFn: () => api<unknown[]>(`/api/teams/${teamId}/practice-rooms`),
+    queryFn: () => api<PracticeRoomItem[]>(`/api/teams/${teamId}/practice-rooms`),
   });
 
 export const approveRequest = (teamId: number, requestId: number) =>

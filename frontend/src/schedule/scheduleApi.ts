@@ -107,3 +107,32 @@ export const postVote = (scheduleId: number, choice: Vote) =>
   api<VoteReceipt>(`/api/schedules/${scheduleId}/votes`, { method: 'POST', body: { choice } });
 
 export const getVoteResult = (requestId: number) => api<VoteResult>(`/api/vote-requests/${requestId}`);
+
+export interface ScheduleInput {
+  title: string;
+  startAt: string;
+  durationMinutes: number;
+  practiceRoomId: number | null;
+  memo: string | null;
+  voteDeadline: string | null;
+  capacity: number | null;
+}
+
+export const createSchedule = (
+  teamId: number,
+  input: ScheduleInput & { votingEnabled: boolean; requiredAccountIds: number[] },
+) => api<ScheduleDetail>(`/api/teams/${teamId}/schedules`, { method: 'POST', body: input });
+
+export const updateSchedule = (scheduleId: number, input: ScheduleInput) =>
+  api<ScheduleDetail>(`/api/schedules/${scheduleId}`, { method: 'PUT', body: input });
+
+export interface RoomInput {
+  name: string;
+  address: string | null;
+  password: string | null;
+  rentalFee: number | null;
+  memo: string | null;
+}
+
+export const createRoom = (teamId: number, input: RoomInput) =>
+  api<{ id: number; name: string }>(`/api/teams/${teamId}/practice-rooms`, { method: 'POST', body: input });
