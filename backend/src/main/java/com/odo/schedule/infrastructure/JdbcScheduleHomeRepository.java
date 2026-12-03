@@ -45,18 +45,24 @@ class JdbcScheduleHomeRepository implements ScheduleHomeRepository {
 		return rows.stream().findFirst();
 	}
 
+	/**
+	 * 마감은 시작보다 늦을 수 없어(마감 <= 시작 < 끝) 마감 전인 일정은 언제나 끝나지 않은 일정이다. 그래서 end_at > now는
+	 * 결과를 바꾸지 않고, idx_schedule_team_end의 둘째 칸으로 범위를 좁혀 팀의 지난 일정을 읽지 않게 한다(PR #47 리뷰).
+	 */
 	@Override
 	public List<PendingVoteRow> findPendingVotes(long accountId, Instant now) {
+		Timestamp at = Timestamp.from(now);
 		return jdbc.query("""
 				SELECT s.team_id, s.id, s.title, s.vote_deadline
 				FROM team_member tm
-				JOIN schedule s ON s.team_id = tm.team_id AND s.voting_enabled AND s.vote_deadline > ?
+				JOIN schedule s ON s.team_id = tm.team_id AND s.end_at > ?
+				               AND s.voting_enabled AND s.vote_deadline > ?
 				JOIN schedule_participant p ON p.schedule_id = s.id AND p.account_id = tm.account_id
 				WHERE tm.account_id = ?
 				  AND p.status = 'OPTIONAL' AND p.vote IS NULL
 				ORDER BY s.vote_deadline, s.id
 				""", (rs, i) -> new PendingVoteRow(rs.getLong("team_id"), rs.getLong("id"), rs.getString("title"),
-				instant(rs, "vote_deadline")), Timestamp.from(now), accountId);
+				instant(rs, "vote_deadline")), at, at, accountId);
 	}
 
 	private static Instant instant(ResultSet rs, String column) throws SQLException {
