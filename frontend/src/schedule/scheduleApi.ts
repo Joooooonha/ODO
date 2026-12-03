@@ -136,3 +136,23 @@ export interface RoomInput {
 
 export const createRoom = (teamId: number, input: RoomInput) =>
   api<{ id: number; name: string }>(`/api/teams/${teamId}/practice-rooms`, { method: 'POST', body: input });
+
+/** 참여자 목록의 한 행. 03_Schedule_spec.md의 참여자 목록 API */
+export interface Participant {
+  accountId: number;
+  name: string;
+  generation: number | null;
+  status: MyStatus;
+  vote: Vote | null;
+}
+
+export const participantsKey = (scheduleId: number) => ['schedules', scheduleId, 'participants'] as const;
+
+export const participantsQuery = (scheduleId: number) =>
+  queryOptions({
+    queryKey: participantsKey(scheduleId),
+    queryFn: () => api<Participant[]>(`/api/schedules/${scheduleId}/participants`),
+  });
+
+export const changeParticipantStatus = (scheduleId: number, accountId: number, status: MyStatus) =>
+  api<Participant>(`/api/schedules/${scheduleId}/participants/${accountId}`, { method: 'PATCH', body: { status } });

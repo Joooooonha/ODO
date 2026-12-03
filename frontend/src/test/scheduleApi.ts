@@ -284,3 +284,136 @@ export function scheduleWriteServer(options: ScheduleWriteOptions = {}) {
   );
   return state;
 }
+
+// ---- 참여자 목록 ----
+
+export interface FakeParticipant {
+  accountId: number;
+  name: string;
+  generation: number | null;
+  status: MyStatus;
+  vote: 'YES' | 'NO' | null;
+}
+
+/** 투표 일정의 참여자: 필수 1(박준하), 참여 1(김서연), 투표 전 2(이도윤, 최민수), 불참 1(정하늘) */
+export const PARTICIPANTS: FakeParticipant[] = [
+  { accountId: 42, name: '박준하', generation: 24, status: 'REQUIRED', vote: null },
+  { accountId: 50, name: '김서연', generation: 23, status: 'OPTIONAL', vote: 'YES' },
+  { accountId: 51, name: '이도윤', generation: null, status: 'OPTIONAL', vote: null },
+  { accountId: 53, name: '최민수', generation: 22, status: 'OPTIONAL', vote: null },
+  { accountId: 52, name: '정하늘', generation: 25, status: 'OPTIONAL', vote: 'NO' },
+];
+
+export interface ParticipantServerOptions {
+  participants?: FakeParticipant[];
+  listResponse?: () => Response;
+  /** 상태 바꾸기를 이 응답으로 바꾼다. undefined를 돌려주면 기본 응답이다 */
+  patchResponse?: () => Response | undefined;
+}
+
+/** 12번 일정의 참여자 목록과 상태 바꾸기를 받는 서버. scheduleServer와 performanceServer를 먼저 켠 뒤 쓴다 */
+export function participantServer(options: ParticipantServerOptions = {}) {
+  const state = {
+    participants: [...(options.participants ?? PARTICIPANTS)],
+    patched: [] as { accountId: number; body: { status: string } }[],
+    listCalls: 0,
+  };
+  server.use(
+    http.get('/api/schedules/12/participants', () => {
+      state.listCalls += 1;
+      return options.listResponse ? options.listResponse() : HttpResponse.json(state.participants);
+    }),
+    http.patch('/api/schedules/12/participants/:accountId', async ({ request, params }) => {
+      const accountId = Number(params.accountId);
+      const body = (await request.json()) as { status: MyStatus };
+      state.patched.push({ accountId, body });
+      const custom = options.patchResponse?.();
+      if (custom) return custom;
+      const index = state.participants.findIndex((item) => item.accountId === accountId);
+      const current = state.participants[index]!;
+      const next = { ...current, status: body.status, vote: body.status === 'OPTIONAL' ? null : current.vote };
+      state.participants[index] = body.status === 'REQUIRED' ? { ...next, vote: null } : next;
+      return HttpResponse.json(state.participants[index]);
+    }),
+  );
+  return state;
+}
+
+// ---- 연습실 목록, 상세, 등록, 수정, 삭제(화면) ----
+
+export interface FakeRoomDetail {
+  id: number;
+  teamId: number;
+  name: string;
+  address: string | null;
+  password: string | null;
+  rentalFee: number | null;
+  memo: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 3번 연습실 상세. 모든 값이 있다 */
+export const ROOM_DETAIL: FakeRoomDetail = {
+  id: 3,
+  teamId: 7,
+  name: '합정 A룸',
+  address: '서울 마포구 양화로 100',
+  password: '1234*',
+  rentalFee: 15000,
+  memo: '정수기 있음',
+  createdAt: '2026-11-01T05:00:00Z',
+  updatedAt: '2026-11-01T05:00:00Z',
+};
+
+export interface RoomServerOptions {
+  rooms?: FakeRoomItem[];
+  detail?: FakeRoomDetail;
+  listResponse?: () => Response;
+  detailResponse?: () => Response;
+  /** 등록, 수정, 삭제를 이 응답으로 바꾼다. undefined를 돌려주면 기본 응답이다 */
+  createResponse?: () => Response | undefined;
+  updateResponse?: () => Response | undefined;
+  deleteResponse?: () => Response | undefined;
+}
+
+/** 팀 7의 연습실 목록과 3번 연습실의 상세, 등록, 수정, 삭제를 받는 서버 */
+export function roomServer(options: RoomServerOptions = {}) {
+  const state = {
+    rooms: [...(options.rooms ?? [ROOM_A, ROOM_B])],
+    listCalls: 0,
+    detailCalls: 0,
+    created: [] as Record<string, unknown>[],
+    updated: [] as Record<string, unknown>[],
+    deleted: [] as number[],
+  };
+  server.use(
+    http.get('/api/teams/7/practice-rooms', () => {
+      state.listCalls += 1;
+      return options.listResponse ? options.listResponse() : HttpResponse.json(state.rooms);
+    }),
+    http.post('/api/teams/7/practice-rooms', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      state.created.push(body);
+      const custom = options.createResponse?.();
+      if (custom) return custom;
+      return HttpResponse.json({ ...ROOM_DETAIL, ...body, id: 9 }, { status: 201 });
+    }),
+    http.get('/api/practice-rooms/:id', () => {
+      state.detailCalls += 1;
+      return options.detailResponse ? options.detailResponse() : HttpResponse.json(options.detail ?? ROOM_DETAIL);
+    }),
+    http.put('/api/practice-rooms/:id', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      state.updated.push(body);
+      const custom = options.updateResponse?.();
+      if (custom) return custom;
+      return HttpResponse.json({ ...(options.detail ?? ROOM_DETAIL), ...body });
+    }),
+    http.delete('/api/practice-rooms/:id', ({ params }) => {
+      state.deleted.push(Number(params.id));
+      return options.deleteResponse?.() ?? new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return state;
+}

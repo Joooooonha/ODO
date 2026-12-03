@@ -1,0 +1,17 @@
+/* 참여자 목록과 상태 바꾸기 시트. DESIGN.md 6번 "목록 행", "시트와 대화상자" */
+.name {
+  font-weight: var(--text-body-strong-weight);
+}
+
+.hint {
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.sheetActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

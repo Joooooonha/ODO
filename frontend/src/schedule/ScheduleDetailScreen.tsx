@@ -191,7 +191,7 @@ function InfoSection({ schedule }: { schedule: ScheduleDetail }) {
 
   function openMap() {
     if (!room?.address) return;
-    window.open(`https://map.kakao.com/link/search/${encodeURIComponent(room.address)}`, '_blank', 'noopener');
+    window.open(`https://map.naver.com/p/search/${encodeURIComponent(room.address)}`, '_blank', 'noopener');
   }
 
   async function copyPassword() {

@@ -1,0 +1,25 @@
+/* 연습실 목록, 상세, 등록과 수정. DESIGN.md 6번 "목록 행", "정보 행", "화면 바탕과 묶음 영역" */
+.list {
+  padding-block: var(--space-2) 0;
+}
+
+.roomName {
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.detailHead {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.detailTitle {
+  font-size: var(--text-title-1-size);
+  line-height: var(--text-title-1-line-height);
+  font-weight: var(--text-title-1-weight);
+  letter-spacing: var(--text-title-1-tracking);
+}
+
+.form {
+  padding-block: var(--space-4) var(--space-6);
+}
