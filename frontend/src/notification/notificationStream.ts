@@ -78,7 +78,7 @@ async function readStream(
 
 /**
  * 연결을 유지한다. 닫히면 서버가 알려 준 간격(없으면 3초)에 무작위 대기를 더해 다시 연결하고, 마지막으로 받은 순번을 보낸다.
- * 접근 토큰이 만료돼 거절(401)되면 갱신하고 바로 다시 연결한다. signal이 끝나면 멈춘다.
+ * 접근 토큰이 만료돼 거절(401)되면 갱신하고 바로 다시 연결한다(갱신이 막혀 있으면 간격을 늘려 가며 기다린다). signal이 끝나면 멈춘다.
  */
 export async function runNotificationStream({ signal, startSeq, onNotification, onReset }: NotificationStreamOptions) {
   let lastSeq = startSeq;
@@ -97,9 +97,15 @@ export async function runNotificationStream({ signal, startSeq, onNotification, 
         signal,
       });
       if (response.status === 401) {
-        await refreshSession();
-        failures = 0;
-        wait = 0;
+        const refreshed = await refreshSession();
+        if (refreshed.kind === 'unavailable') {
+          // 갱신이 막혀 있는데 바로 다시 연결하면 연결과 갱신이 쉬지 않고 오간다. 연결 실패처럼 간격을 늘린다
+          wait = Math.min(FIRST_FAILURE_RETRY_MS * 2 ** failures, MAX_FAILURE_RETRY_MS);
+          failures += 1;
+        } else {
+          failures = 0;
+          wait = 0;
+        }
       } else if (!response.ok || !response.body) {
         wait = Math.min(FIRST_FAILURE_RETRY_MS * 2 ** failures, MAX_FAILURE_RETRY_MS);
         failures += 1;

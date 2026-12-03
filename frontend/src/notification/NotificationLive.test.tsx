@@ -336,6 +336,35 @@ describe('연결이 끊기고 다시 연결', () => {
     expect(refreshes).toBeGreaterThanOrEqual(2);
   });
 
+  it('연결 요청이 401인데 갱신이 503이면 바로 다시 연결하지 않고, 간격을 두 배씩 늘려 가며 다시 시도한다(PR 46 리뷰)', async () => {
+    let refreshes = 0;
+    let streamRequests = 0;
+    server.use(
+      http.post('/api/auth/refresh', () => {
+        refreshes += 1;
+        // 앱을 열 때의 첫 갱신만 성공한다
+        return refreshes === 1
+          ? HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800 })
+          : HttpResponse.json({ code: 'SERVER_BUSY' }, { status: 503 });
+      }),
+      teamsOk,
+    );
+    notificationServer();
+    server.use(
+      http.get('/api/notifications/stream', () => {
+        streamRequests += 1;
+        return HttpResponse.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+      }),
+    );
+    openApp('/');
+    await waitFor(() => expect(streamRequests).toBe(1));
+    // 첫 연결(0초), 약 0.5초 뒤, 약 1.5초 뒤처럼 간격이 늘어난다. 1.2초 동안은 3번 안쪽이다
+    await new Promise((resolve) => setTimeout(resolve, 1_200));
+    expect(streamRequests).toBeGreaterThanOrEqual(2);
+    expect(streamRequests).toBeLessThanOrEqual(3);
+    expect(refreshes).toBeLessThanOrEqual(4);
+  });
+
   it('reset을 받으면 목록을 처음부터 다시 읽고, 새 맨 위 순번으로 다시 연결한다', async () => {
     const { api } = await openAt('/notifications');
     await screen.findAllByTestId('notification');
