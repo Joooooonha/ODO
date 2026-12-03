@@ -42,11 +42,6 @@ describe('영상 정보', () => {
     expect(screen.queryByText('0:40부터 대형 이동')).not.toBeInTheDocument();
     expect(screen.queryByTestId('video-description')).not.toBeInTheDocument();
   });
-
-  it('코멘트 자리에는 안내 "코멘트는 곧 만나요"를 둔다(코멘트는 다음 PR)', async () => {
-    await openDetail();
-    expect(within(screen.getByTestId('video-comments')).getByText('코멘트는 곧 만나요')).toBeInTheDocument();
-  });
 });
 
 describe('플레이어', () => {
@@ -75,7 +70,7 @@ describe('플레이어', () => {
     expect(slider).toHaveAttribute('aria-valuemax', '125');
     expect(slider).toHaveAttribute('aria-valuenow', '24');
     expect(slider).toHaveAttribute('aria-valuetext', '0:24 / 2:05');
-    expect(screen.getByText('0:24')).toBeInTheDocument();
+    expect(within(slider.parentElement!).getByText('0:24')).toBeInTheDocument();
     expect(screen.getByText('2:05')).toBeInTheDocument();
   });
 

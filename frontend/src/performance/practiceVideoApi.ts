@@ -123,3 +123,33 @@ export const videoViewsQuery = (videoId: number) =>
     queryKey: [...videoKey(videoId), 'views'] as const,
     queryFn: () => api<VideoViews>(`/api/practice-videos/${videoId}/views`),
   });
+
+export interface VideoComment {
+  id: number;
+  authorAccountId: number;
+  authorName: string;
+  content: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface VideoThread {
+  id: number;
+  positionSeconds: number;
+  createdAt: string;
+  comments: VideoComment[];
+}
+
+/** 영상의 스레드와 코멘트 전부. 서버가 시점 순, 같은 시점은 만든 순서로 준다 */
+export const threadsQuery = (videoId: number) =>
+  queryOptions({
+    queryKey: [...videoKey(videoId), 'threads'] as const,
+    queryFn: () => api<VideoThread[]>(`/api/practice-videos/${videoId}/threads`),
+    refetchOnWindowFocus: false,
+  });
+
+export const createThread = (videoId: number, input: { positionSeconds: number; content: string }) =>
+  api<VideoThread>(`/api/practice-videos/${videoId}/threads`, { method: 'POST', body: input });
+
+export const replyToThread = (threadId: number, input: { content: string }) =>
+  api<VideoComment>(`/api/practice-video-threads/${threadId}/comments`, { method: 'POST', body: input });

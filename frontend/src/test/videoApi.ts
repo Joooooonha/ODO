@@ -103,6 +103,13 @@ interface Options {
   recordPlayResponse?: () => Response;
   updateResponse?: () => Response;
   viewsResponse?: () => Response;
+  /** 영상의 스레드(기본은 THREADS) */
+  threads?: FakeThread[];
+  /** 코멘트 목록을 이 응답으로 바꾼다 */
+  threadsResponse?: () => Response;
+  /** 스레드 만들기와 답하기를 이 응답으로 바꾼다 */
+  createThreadResponse?: () => Response;
+  replyResponse?: () => Response;
 }
 
 /** 3번 공연의 연습 영상 서버. calls에는 부른 API를, bodies에는 보낸 본문을 모은다 */
@@ -119,7 +126,16 @@ export function videoServer(options: Options = {}) {
     /** 상세를 부를 때마다 받은 재생 주소(주소를 바꿔 받았는지 보려고 부른 번호를 붙인다) */
     playbackUrls: [] as string[],
     views: { ...VIEWS } as ViewsBody,
+    threads: structuredClone(options.threads ?? THREADS) as FakeThread[],
+    /** 코멘트 목록을 부른 횟수 */
+    threadCalls: 0,
+    /** 스레드 만들기로 보낸 본문 */
+    threadBodies: [] as { positionSeconds: number; content: string }[],
+    /** 답하기로 보낸 스레드 번호와 본문 */
+    replies: [] as { threadId: number; content: string }[],
   };
+  let nextThreadId = 600;
+  let nextCommentId = 9100;
   server.use(
     http.get('/api/performances/3/practice-videos', ({ request }) => {
       const url = new URL(request.url);
@@ -200,6 +216,51 @@ export function videoServer(options: Options = {}) {
       state.calls.push(`GET /api/practice-videos/${params.id}/views`);
       return options.viewsResponse ? options.viewsResponse() : HttpResponse.json(state.views);
     }),
+    http.get('/api/practice-videos/:id/threads', ({ params }) => {
+      state.calls.push(`GET /api/practice-videos/${params.id}/threads`);
+      state.threadCalls += 1;
+      if (options.threadsResponse) return options.threadsResponse();
+      return HttpResponse.json(state.threads);
+    }),
+    http.post('/api/practice-videos/:id/threads', async ({ request, params }) => {
+      state.calls.push(`POST /api/practice-videos/${params.id}/threads`);
+      const body = (await request.json()) as { positionSeconds: number; content: string };
+      state.threadBodies.push(body);
+      if (options.createThreadResponse) return options.createThreadResponse();
+      const thread: FakeThread = {
+        id: nextThreadId++,
+        positionSeconds: body.positionSeconds,
+        createdAt: '2026-11-27T05:00:00Z',
+        comments: [
+          {
+            id: nextCommentId++,
+            authorAccountId: 42,
+            authorName: '박준하',
+            content: body.content.trim(),
+            createdAt: '2026-11-27T05:00:00Z',
+            mine: true,
+          },
+        ],
+      };
+      return HttpResponse.json(thread, { status: 201 });
+    }),
+    http.post('/api/practice-video-threads/:threadId/comments', async ({ request, params }) => {
+      state.calls.push(`POST /api/practice-video-threads/${params.threadId}/comments`);
+      const body = (await request.json()) as { content: string };
+      state.replies.push({ threadId: Number(params.threadId), content: body.content });
+      if (options.replyResponse) return options.replyResponse();
+      return HttpResponse.json(
+        {
+          id: nextCommentId++,
+          authorAccountId: 42,
+          authorName: '박준하',
+          content: body.content.trim(),
+          createdAt: '2026-11-27T05:00:00Z',
+          mine: true,
+        },
+        { status: 201 },
+      );
+    }),
     http.post('/api/practice-videos/:id/upload-completion', ({ params }) => {
       state.calls.push(`POST /api/practice-videos/${params.id}/upload-completion`);
       state.completeCalls += 1;
@@ -251,5 +312,85 @@ function detailOf(video: FakeVideo, options: Options, url: string) {
     performanceId: 3,
     description: descriptions[video.id] ?? null,
     playback: { url, expiresAt: options.expiresAt ?? '2099-01-01T00:00:00Z' },
+  };
+}
+
+export interface FakeComment {
+  id: number;
+  authorAccountId: number;
+  authorName: string;
+  content: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface FakeThread {
+  id: number;
+  positionSeconds: number;
+  createdAt: string;
+  comments: FakeComment[];
+}
+
+/**
+ * 영상 31의 코멘트. 시점 순이다(서버가 이 순서로 준다). 공연 명단(performanceApi)의 사람들이 쓴 것이다.
+ * 기준 시각(테스트는 한국 시간 11월 27일 14:00)으로 8초 스레드는 "1시간 전", 42초 스레드는 "어제"다
+ */
+export const THREADS: FakeThread[] = [
+  {
+    id: 502,
+    positionSeconds: 8,
+    createdAt: '2026-11-27T04:00:00Z',
+    comments: [
+      {
+        id: 9003,
+        authorAccountId: 50,
+        authorName: '김서연',
+        content: '시작 박자가 헷갈려요',
+        createdAt: '2026-11-27T04:00:00Z',
+        mine: false,
+      },
+    ],
+  },
+  {
+    id: 501,
+    positionSeconds: 42,
+    createdAt: '2026-11-26T11:00:00Z',
+    comments: [
+      {
+        id: 9001,
+        authorAccountId: 60,
+        authorName: '정하늘',
+        content: '여기 팔 각도가 어떻게 돼요?',
+        createdAt: '2026-11-26T11:00:00Z',
+        mine: false,
+      },
+      {
+        id: 9002,
+        authorAccountId: 42,
+        authorName: '박준하',
+        content: '45도로 들어요 🙆',
+        createdAt: '2026-11-26T11:05:00Z',
+        mine: true,
+      },
+    ],
+  },
+];
+
+/** 코멘트 하나짜리 스레드 */
+export function threadAt(id: number, positionSeconds: number, content = `${positionSeconds}초 코멘트`): FakeThread {
+  return {
+    id,
+    positionSeconds,
+    createdAt: '2026-11-26T11:00:00Z',
+    comments: [
+      {
+        id: id * 10,
+        authorAccountId: 50,
+        authorName: '김서연',
+        content,
+        createdAt: '2026-11-26T11:00:00Z',
+        mine: false,
+      },
+    ],
   };
 }
