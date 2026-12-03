@@ -51,6 +51,7 @@ export function run() {
 	round++;
 
 	request(reader, 'GET', NAMES.me, '/api/me');
+	request(reader, 'GET', NAMES.home, '/api/home');
 	request(reader, 'GET', NAMES.team, `/api/teams/${team.id}`);
 	request(reader, 'GET', NAMES.unseen, '/api/notifications/unseen');
 	const page = json(request(reader, 'GET', NAMES.notifications, '/api/notifications'));

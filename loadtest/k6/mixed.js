@@ -8,7 +8,8 @@
 // 모든 역할은 먼저 준비 구간(prep)에서 자기 계정으로 첫 로그인을 나눠 한다. 준비 구간은 결과에서 scenario 태그로 뺀다.
 //
 // 도착률: 설정의 flows.requestsPerSecond(전체 초당 요청의 단계)를 흐름 수로 바꾼다. 흐름 하나의 평균 요청 수는
-// 주간 흐름 횟수(flows.weeklyCounts)와 흐름별 요청 수(F1 30, F2 5, F3 5)에서 구한다(spec: 주간 185회 ÷ 19.5회 ≈ 9.5).
+// 주간 흐름 횟수(flows.weeklyCounts)와 흐름별 요청 수(F1 31, F2 6, F3 5)에서 구한다(spec: 주간 202.5회 ÷ 19.5회 ≈ 10.4).
+// 흐름별 요청 수는 lib/flows.js가 실제로 보내는 수와 같아야 한다. 다르면 설정보다 많거나 적은 요청이 걸린다.
 //
 // 맨 위의 "use k6 = 2.3.0"은 SSE 확장(xk6-sse v0.2.0)을 붙여 받는 k6를 2.3.0으로 고정한다. k6 2.4.0에서는 sse.open의 콜백이
 // 빈 객체를 받아 client.on이 없다(xk6-sse 이슈 #90). 확장이 고쳐지면 지운다.
@@ -27,7 +28,7 @@ if (!ROLES.includes(ROLE)) {
 	throw new Error(`ROLE은 ${ROLES.join(', ')} 중 하나다: ${ROLE}`);
 }
 
-const REQUESTS_PER_FLOW = { groupPractice: 30, individualPractice: 30, check: 5, vote: 5 };
+const REQUESTS_PER_FLOW = { groupPractice: 31, individualPractice: 31, check: 6, vote: 5 };
 
 const weekly = config.flows.weeklyCounts;
 const weeklyFlows = Object.values(weekly).reduce((a, b) => a + b, 0);

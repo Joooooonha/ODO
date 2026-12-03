@@ -2,7 +2,8 @@
 // 지점별 측정. InternalDocs/Spec/13_LoadTest_spec.md의 "지점별 시나리오"와 "지점별 측정 스크립트".
 // POINT 환경 변수로 지점 하나를 고른다(P1, P2, P3, P4, P5, P6, P7, C1). 숫자는 설정 파일의 points.<지점>에 둔다. 혼합 부하는 깔지 않는다.
 // - P1 핫 영상: 큰 팀원 N명이 10초마다 같은 영상에 재생 수와 시청 확인을 동시에 보낸다. 단계 전후의 playCount로 정확성을 본다.
-// - P2 영상 목록: 영상이 많은 공연의 목록을 커서를 따라 끝까지 넘기고, 날짜 범위를 바꿔 한 번 더 넘긴다.
+// - P2 영상 목록: 영상이 많은 공연의 목록을 커서를 따라 끝까지 넘기고, 날짜 범위를 바꿔 한 번 더 넘긴다. 반복마다 첫 화면을 한 번 부른다
+//   (보지 않은 영상이 공연의 영상 수만큼 커지는 경우, 01_Home_spec.md의 "개수 상한").
 // - P3 알림 팬아웃: 팀 크기별 팀장이 일정 5개를 동시에 만든다. 순번 확인은 측정 뒤 points_check.sql로 한다(since는 시작할 때 출력).
 // - P6 투표 몰림: 큰 팀마다 정원 5명 일정을 만들고, 모든 팀이 같은 시각에 팀원 전원으로 투표한다. 참여자 목록으로 정원을 본다.
 // - P7 한 번씩: 작은 파일 20건 업로드, 알림이 많은 계정의 목록 끝까지.
@@ -203,6 +204,7 @@ export function p2() {
 		mine = { session: newSession(member.accountId, member.refreshToken), slot };
 	}
 	if (!ensureLoggedIn(mine.session)) return;
+	request(mine.session, 'GET', NAMES.home, '/api/home');
 	const received = p2Scroll(mine.session, mine.slot.performanceId, {});
 	const ok = check(received, { 'P2 받은 영상 수 = 공연의 영상 수': (n) => n === mine.slot.videos });
 	if (!ok) mismatch.add(1);

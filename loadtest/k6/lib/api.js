@@ -63,6 +63,7 @@ export function json(res) {
 /** 흐름이 부르는 API의 경로 틀. 지표의 name 태그와 검증(K5, K7)이 같은 이름을 쓴다. */
 export const NAMES = {
 	me: '/api/me',
+	home: '/api/home',
 	team: '/api/teams/{teamId}',
 	unseen: '/api/notifications/unseen',
 	notifications: '/api/notifications',
