@@ -54,4 +54,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 부하 측정 SQL 스크립트(backend 밖의 loadtest/)를 테스트의 입력으로 본다. 스크립트만 고쳐도 테스트가 다시 돈다(PR #37 리뷰)
+	// k6 스크립트와 결과 폴더(loadtest/k6/)는 테스트가 쓰지 않으므로 SQL만 본다
+	inputs.files(fileTree('../loadtest') { include '*.sql' }).withPropertyName('loadtestScripts')
 }
