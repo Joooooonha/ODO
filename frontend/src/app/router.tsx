@@ -18,7 +18,6 @@ import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotificationScreen } from '../notification/NotificationScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { NotFound } from '../screens/NotFound';
-import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
 import { PerformanceCreateScreen } from '../performance/PerformanceCreateScreen';
 import { PerformanceDetailLayout } from '../performance/PerformanceDetailLayout';
@@ -34,15 +33,18 @@ import { VideoUploadScreen } from '../performance/VideoUploadScreen';
 import { VideoViewsScreen } from '../performance/VideoViewsScreen';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
+import { RoomDetailScreen } from '../room/RoomDetailScreen';
+import { RoomCreateScreen, RoomEditScreen } from '../room/RoomFormScreens';
+import { RoomListScreen } from '../room/RoomListScreen';
 import { ScheduleCreateScreen } from '../schedule/ScheduleCreateScreen';
 import { ScheduleDetailScreen } from '../schedule/ScheduleDetailScreen';
 import { ScheduleEditScreen } from '../schedule/ScheduleEditScreen';
+import { ScheduleParticipantsScreen } from '../schedule/ScheduleParticipantsScreen';
 import { ScheduleListScreen } from '../schedule/ScheduleListScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { TeamTabScreen } from '../team/TeamTabScreen';
 import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
-import type { ScreenBackground } from './screen';
 
 // 1차 화면 주소. 원본은 각 spec 화면 섹션의 "화면 흐름"이다.
 // 팀 안의 화면은 모두 /teams/{teamId}/... 이고, 주소가 지금 팀을 정한다(02_TeamSpace_spec.md "지금 팀").
@@ -76,13 +78,6 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     if (!signedIn) throw redirect({ href: loginHref({ next: location.pathname }), replace: true });
   },
 });
-
-function screen(id: string, title: string, background: ScreenBackground) {
-  return {
-    component: () => <Placeholder id={id} title={title} />,
-    staticData: { background },
-  };
-}
 
 // 팀 밖의 화면
 const loginRoute = createRoute({
@@ -146,10 +141,6 @@ const teamRoute = createRoute({
   },
   component: Outlet,
 });
-
-function teamScreen<TPath extends string>(path: TPath, id: string, title: string, background: ScreenBackground) {
-  return createRoute({ getParentRoute: () => teamRoute, path, ...screen(id, title, background) });
-}
 
 const performanceDetailLayout = createRoute({
   getParentRoute: () => teamRoute,
@@ -263,11 +254,36 @@ const teamChildren = [
     component: ScheduleEditScreen,
     staticData: { background: 'white' },
   }),
-  teamScreen('schedules/$scheduleId/participants', 'schedule-participants', '참여자', 'gray'),
-  teamScreen('practice-rooms', 'practice-rooms', '연습실', 'gray'),
-  teamScreen('practice-rooms/new', 'practice-room-new', '연습실 등록', 'white'),
-  teamScreen('practice-rooms/$roomId', 'practice-room-detail', '연습실 상세', 'gray'),
-  teamScreen('practice-rooms/$roomId/edit', 'practice-room-edit', '연습실 수정', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'schedules/$scheduleId/participants',
+    component: ScheduleParticipantsScreen,
+    staticData: { background: 'gray' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'practice-rooms',
+    component: RoomListScreen,
+    staticData: { background: 'gray' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'practice-rooms/new',
+    component: RoomCreateScreen,
+    staticData: { background: 'white' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'practice-rooms/$roomId',
+    component: RoomDetailScreen,
+    staticData: { background: 'gray' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'practice-rooms/$roomId/edit',
+    component: RoomEditScreen,
+    staticData: { background: 'white' },
+  }),
 ] as const;
 
 // 부품 확인 화면. 개발 서버와 브라우저 테스트 빌드에만 넣는다(src/dev/gallery.ts)

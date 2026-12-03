@@ -2,20 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { z } from 'zod';
-import { ApiError } from '../api/http';
 import { practiceRoomsQuery } from '../team/teamApi';
 import { ActionError } from '../ui/ActionError';
 import { Button } from '../ui/Button';
 import { Form, useOdoForm } from '../ui/form/Form';
-import { TextArea } from '../ui/form/TextArea';
-import { TextField } from '../ui/form/TextField';
 import { ListRow } from '../ui/ListRow';
 import { LoadFailed } from '../ui/LoadFailed';
 import { Sheet } from '../ui/Sheet';
 import { Skeleton, SkeletonBlock } from '../ui/Skeleton';
 import { useDelayedVisible } from '../ui/useDelayedVisible';
 import { createRoom } from './scheduleApi';
-import { RENTAL_FEE_ERROR, ROOM_MEMO_ERROR, ROOM_TEXT_ERROR, roomFormSchema } from './roomInput';
+import { RoomFields } from '../room/RoomFields';
+import { applyRoomError, type RoomFailure } from '../room/roomErrors';
+import { roomFormSchema } from '../room/roomInput';
 import styles from './scheduleForm.module.css';
 
 export interface PickedRoom {
@@ -128,50 +127,33 @@ function RoomList({
   );
 }
 
-/** 새 연습실 입력칸. 연습실 등록 화면(일정 3)도 같은 칸을 쓴다 */
+/** 새 연습실 입력칸. 입력칸과 서버 오류 처리는 연습실 등록 화면과 같다 */
 function RoomForm({ teamId, onRegistered }: { teamId: number; onRegistered: (room: PickedRoom) => void }) {
   const queryClient = useQueryClient();
   const form = useOdoForm({
     schema: roomFormSchema,
     defaultValues: { name: '', address: '', password: '', rentalFee: '', memo: '' },
   });
-  const [error, setError] = useState<unknown>(null);
-  const [forbidden, setForbidden] = useState(false);
+  const [failure, setFailure] = useState<RoomFailure | null>(null);
 
   async function submit(values: z.output<typeof roomFormSchema>) {
-    setError(null);
-    setForbidden(false);
+    setFailure(null);
     try {
       const created = await createRoom(teamId, values);
       await queryClient.invalidateQueries({ queryKey: practiceRoomsQuery(teamId).queryKey });
       onRegistered({ id: created.id, name: created.name });
-    } catch (failure) {
-      const code = failure instanceof ApiError ? failure.code : null;
-      const fields: Record<string, [string, string]> = {
-        INVALID_PRACTICE_ROOM_NAME: ['name', ROOM_TEXT_ERROR],
-        INVALID_PRACTICE_ROOM_ADDRESS: ['address', ROOM_TEXT_ERROR],
-        INVALID_PRACTICE_ROOM_PASSWORD: ['password', ROOM_TEXT_ERROR],
-        INVALID_RENTAL_FEE: ['rentalFee', RENTAL_FEE_ERROR],
-        INVALID_PRACTICE_ROOM_MEMO: ['memo', ROOM_MEMO_ERROR],
-      };
-      const hit = code ? fields[code] : undefined;
-      if (hit) form.setError(hit[0], { message: hit[1] }, { shouldFocus: true });
-      else if (code === 'NOT_TEAM_LEADER') setForbidden(true);
-      else setError(failure);
+    } catch (error) {
+      const result = applyRoomError(form.setError as never, error);
+      if (result.kind !== 'field') setFailure(result);
     }
   }
 
   return (
     <Form form={form} onSubmit={submit}>
-      <TextField name="name" label="이름" placeholder="합정 A룸" maxLength={50} />
-      <TextField name="address" label="주소" maxLength={50} />
-      {/* 팀이 함께 쓰는 출입 번호라 글자를 가리지 않는다 */}
-      <TextField name="password" label="비밀번호" maxLength={50} />
-      <TextField name="rentalFee" label="대관비" unit="원" inputMode="numeric" />
-      <TextArea name="memo" label="메모" maxLength={300} />
+      <RoomFields />
       <div className={styles.sheetActions}>
-        {forbidden && <ActionError message="이 일을 할 권한이 없어요" />}
-        {error !== null && <ActionError error={error} />}
+        {failure?.kind === 'message' && <ActionError message={failure.message} />}
+        {failure?.kind === 'other' && <ActionError error={failure.error} />}
         <Button variant="primary" type="submit" block pending={form.formState.isSubmitting}>
           등록
         </Button>

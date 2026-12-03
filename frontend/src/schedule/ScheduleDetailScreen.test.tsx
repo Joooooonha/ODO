@@ -142,12 +142,12 @@ describe('정보 묶음', () => {
     expect(hasRow('연습실 메모')).toBe(false);
   });
 
-  it('"지도에서 열기"는 주소로 카카오맵 검색을 새 창으로 연다', async () => {
+  it('"지도에서 열기"는 주소로 네이버 지도 검색을 새 창으로 연다', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await openDetail();
     fireEvent.click(screen.getByRole('button', { name: '지도에서 열기' }));
     expect(open).toHaveBeenCalledWith(
-      `https://map.kakao.com/link/search/${encodeURIComponent('서울 마포구 양화로 100')}`,
+      `https://map.naver.com/p/search/${encodeURIComponent('서울 마포구 양화로 100')}`,
       '_blank',
       'noopener',
     );

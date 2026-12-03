@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isPlainText } from './scheduleInput';
+import { isPlainText } from '../schedule/scheduleInput';
 
 // 연습실 입력 규칙. 03_Schedule_spec.md "연습실 등록과 수정", "상태별 화면"
 
