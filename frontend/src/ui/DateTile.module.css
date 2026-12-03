@@ -31,3 +31,14 @@
   font-weight: var(--text-date-weight);
   font-variant-numeric: tabular-nums;
 }
+
+/* 목록용 작은 크기 */
+.tile[data-size='small'] {
+  width: 48px;
+  padding-block: var(--space-1);
+}
+
+.tile[data-size='small'] .day {
+  font-size: var(--text-tile-size);
+  line-height: var(--text-tile-line-height);
+}

@@ -30,3 +30,18 @@ describe('날짜 타일', () => {
     expect(screen.getByText('11월 29일 일요일')).toBeInTheDocument();
   });
 });
+
+describe('날짜 타일의 작은 크기(목록 행 안)', () => {
+  it('size="small"이면 data-size="small"이고, 월, 일, 요일은 그대로다', () => {
+    render(<DateTile value="2026-11-28T10:00:00Z" size="small" />);
+    const tile = screen.getByTestId('date-tile');
+    expect(tile).toHaveAttribute('data-size', 'small');
+    expect(tile.querySelector('[data-part="day"]')).toHaveTextContent('28');
+    expect(screen.getByText('11월 28일 토요일')).toBeInTheDocument();
+  });
+
+  it('크기를 정하지 않으면 큰 크기다', () => {
+    render(<DateTile value="2026-11-28T10:00:00Z" />);
+    expect(screen.getByTestId('date-tile')).not.toHaveAttribute('data-size', 'small');
+  });
+});

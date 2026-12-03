@@ -34,6 +34,8 @@ import { VideoUploadScreen } from '../performance/VideoUploadScreen';
 import { VideoViewsScreen } from '../performance/VideoViewsScreen';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
+import { ScheduleDetailScreen } from '../schedule/ScheduleDetailScreen';
+import { ScheduleListScreen } from '../schedule/ScheduleListScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { TeamTabScreen } from '../team/TeamTabScreen';
 import { Toaster } from '../ui/toast';
@@ -235,9 +237,19 @@ const teamChildren = [
   }),
 
   // 03_Schedule_spec.md
-  teamScreen('schedules', 'schedules', '일정', 'gray'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'schedules',
+    component: ScheduleListScreen,
+    staticData: { background: 'gray' },
+  }),
   teamScreen('schedules/new', 'schedule-new', '일정 만들기', 'white'),
-  teamScreen('schedules/$scheduleId', 'schedule-detail', '일정 상세', 'gray'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'schedules/$scheduleId',
+    component: ScheduleDetailScreen,
+    staticData: { background: 'gray' },
+  }),
   teamScreen('schedules/$scheduleId/edit', 'schedule-edit', '일정 수정', 'white'),
   teamScreen('schedules/$scheduleId/participants', 'schedule-participants', '참여자', 'gray'),
   teamScreen('practice-rooms', 'practice-rooms', '연습실', 'gray'),
