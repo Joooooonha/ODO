@@ -1,0 +1,118 @@
+/* 영상 탭 */
+.body {
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.rangeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.plays {
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--space-4);
+}
+
+.sentinel {
+  height: 1px;
+}
+
+/* 올리는 중 행 */
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.uploadHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.uploadTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.uploadStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.percent {
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+}
+
+.uploadActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* 영상 올리기 */
+.hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+}
+
+/* 곡 칸 아래 안내. 다음 입력칸과 입력칸 묶음 사이(24px)만큼 띄운다 */
+.songHint {
+  margin: var(--space-1) 0 var(--space-6);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+}

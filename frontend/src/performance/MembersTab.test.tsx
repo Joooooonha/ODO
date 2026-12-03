@@ -141,15 +141,17 @@ describe('명단 탭: 상태 화면', () => {
   it('불러오지 못하면 "불러오지 못했어요"와 다시 불러오기를 보여 주고, 누르면 채운다', async () => {
     server.use(refreshOk);
     const api = performanceServer();
-    let calls = 0;
+    // 포커스 변화로 새로 읽어도 결과가 같도록, 호출 횟수가 아니라 "다시 불러오기"를 누른 뒤부터 성공하게 한다
+    let failing = true;
     server.use(
-      http.get('/api/performances/3/members', () => {
-        calls += 1;
-        return calls === 1 ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 }) : HttpResponse.json(api.roster);
-      }),
+      http.get('/api/performances/3/members', () =>
+        failing ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 }) : HttpResponse.json(api.roster),
+      ),
     );
     openApp('/teams/7/performances/3/members');
-    fireEvent.click(await screen.findByRole('button', { name: '다시 불러오기' }));
+    const retry = await screen.findByRole('button', { name: '다시 불러오기' });
+    failing = false;
+    fireEvent.click(retry);
     expect(await screen.findByRole('region', { name: /^디렉터 2/ })).toBeInTheDocument();
   });
 

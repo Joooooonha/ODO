@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { errorMessage } from '../api/errorMessage';
 import { ApiError } from '../api/http';
 import { useSession } from '../auth/session';
@@ -18,6 +18,7 @@ import { showToast } from '../ui/toast';
 import { useDelayedVisible } from '../ui/useDelayedVisible';
 import { deleteSong, performanceQuery, rosterQuery, songsQuery, type Song } from './performanceApi';
 import { SongSheet } from './SongSheet';
+import { useSongIntent } from './songIntent';
 import styles from './performance.module.css';
 
 /** 곡 탭. 06_Performance_spec.md 화면 섹션의 "곡 탭", "상태별 화면" */
@@ -41,7 +42,11 @@ function SongsContent() {
   const isDirector = performance.data?.myRole === 'DIRECTOR';
 
   // 닫히는 동안 제목이 바뀌지 않도록, 열림과 고르던 곡을 따로 둔다(곡은 다 닫힌 뒤에 비운다)
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(() => useSongIntent.getState().create);
+  // 영상 올리기에서 "곡 만들기"로 왔으면 만들기 시트를 바로 열어 둔다(표시는 한 번 읽고 지운다)
+  useEffect(() => {
+    useSongIntent.setState({ create: false });
+  }, []);
   const [sheetSong, setSheetSong] = useState<Song | null>(null);
   const openSheet = (song: Song | null) => {
     setSheetSong(song);

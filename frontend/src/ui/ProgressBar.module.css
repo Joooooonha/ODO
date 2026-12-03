@@ -1,0 +1,19 @@
+.track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width var(--duration-base) var(--ease-out);
+  }
+}
