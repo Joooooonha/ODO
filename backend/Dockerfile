@@ -22,5 +22,6 @@ COPY --from=build /workspace/extracted/application/ ./
 USER 10001:10001
 EXPOSE 8080 8081
 # 힙은 컨테이너 메모리 한도의 75%. 나머지는 스레드 스택, 메타스페이스, 직접 버퍼 몫이다.
+# 운영(K8s)에서는 deploy/k8s/app/api.yaml의 JAVA_TOOL_OPTIONS가 이 값을 덮는다(노드 메모리에 맞춰 60%).
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

@@ -90,4 +90,77 @@ GitHub Actions의 `deploy` 워크플로를 수동 실행하고, 되돌릴 커밋
 
 배포가 실패하면(롤아웃이 5분 안에 끝나지 않거나 헬스 체크 실패) 워크플로가 이번 실행이 바꾼 Deployment를 배포 전 리비전으로 자동으로 되돌린다. 그래서 멈춰 있던 새 파드가 나중에 자리가 나서 몰래 운영에 나가는 일이 없다. ConfigMap 변경은 되돌리지 않는다.
 
-노드가 한 대(2GB)인데 앱 파드가 2개이면 새 파드를 놓을 메모리가 없어 배포가 실패하고 위처럼 되돌아간다. 파드가 1개로 줄어든 뒤 다시 실행하거나 노드를 추가한다.
+앱은 Recreate로 배포한다. 옛 파드를 내린 뒤 새 파드를 띄우므로 배포 때 API가 약 30~40초 멈춘다(화면과 터널은 그대로다). 노드 1대(2GB)에서 k3s가 약 1GB를 쓰고 남는 약 800MB에는 JVM이 하나만 들어가기 때문이다. HPA는 최소와 최대 1로 잠겨 있다. 이유와 실측은 `14_Infra_spec.md`의 "노드 메모리 실측과 앱 자원값"에 있다.
+
+`deploy/k8s/cluster/`를 바꾼 PR이 머지되면 운영자가 노드에서 `sudo kubectl apply -k deploy/k8s/cluster`로 적용한다. CI는 `app/`만 적용한다.
+
+## 노드의 kubelet 메모리 설정
+
+k3s 서버와 containerd(약 800MiB)는 파드 요청량에 잡히지 않는다. 그래서 kubelet에 시스템 몫 일부를 예약하고, 남은 메모리가 200Mi 밑이면 파드를 먼저 내리게 한다. 새 노드는 `install-server.sh`가 넣는다. 이미 설치된 노드는 아래처럼 설정 파일에 넣고 k3s를 재시작한다. 재시작하는 동안 사이트가 1~2분 멈춘다.
+
+```bash
+sudo tee /etc/rancher/k3s/config.yaml > /dev/null <<'EOF'
+kubelet-arg:
+  - "system-reserved=memory=300Mi"
+  - "eviction-hard=memory.available<200Mi,nodefs.available<5%,imagefs.available<5%"
+EOF
+sudo systemctl restart k3s
+sudo kubectl describe node | grep -A6 Allocatable
+```
+
+Allocatable의 memory가 약 1,330Mi(1,834 − 300 − 200)이면 적용된 것이다. `eviction-hard`는 기본값(디스크 여유 5%)에 더해지지 않고 통째로 바뀌므로 디스크 기준을 함께 적는다. 빠뜨리면 디스크가 차도 kubelet이 파드를 내리지 않는다. 세 기준이 다 들어갔는지는 `sudo kubectl get --raw /api/v1/nodes/$(hostname)/proxy/configz | grep -o '"evictionHard":{[^}]*}'`로 본다. 예약을 k3s 실제 몫만큼 크게 잡으면 앱(요청량 640Mi)을 놓을 자리가 없어진다.
+
+## 여러 서버의 정합성 확인
+
+같은 노드에 앱 파드 2개를 잠시 띄우는 절차는 `14_Infra_spec.md`의 "정합성 확인 절차"에 있다. 그동안 `deploy` 워크플로를 Disable해 둔다. 힙을 낮추지 않고 2개를 띄우면 노드가 멈춘다.
+
+## 노드가 응답하지 않을 때
+
+증상: 사이트가 `530`, SSM 세션과 Run Command가 전달되지 않음, EC2 인스턴스 상태 검사 실패. 원인은 대개 노드 메모리 부족이다(2026-12-02 장애). 재부팅해도 k3s가 같은 상태를 되살려 다시 멈출 수 있다.
+
+1. 콘솔의 인스턴스 진단 → 시스템 로그에서 `Out of memory` 줄을 찾는다. 이 로그는 실시간이 아니다.
+2. k3s 없이 부팅한다. 인스턴스를 중지하고 작업 → 인스턴스 설정 → 사용자 데이터 편집에 아래를 넣고 시작한다. `systemctl mask`는 k3s 설치가 같은 경로에 서비스 파일을 두어 실패하므로 실행 파일 이름을 바꾼다.
+
+```
+#cloud-boothook
+#!/bin/sh
+systemctl disable --now k3s || true
+if [ -f /usr/local/bin/k3s ]; then mv /usr/local/bin/k3s /usr/local/bin/k3s.off; fi
+```
+
+3. Systems Manager → 명령 실행(`AWS-RunShellScript`)으로 API 서버만 켜고(파드를 띄우지 않는다) 앱을 정리한다. API 서버만 켠 상태에서는 kubelet이 없어 옛 파드가 내려가지 않으므로 ReplicaSet을 직접 0으로 줄이고 파드 기록을 강제 삭제한다.
+
+```
+mv /usr/local/bin/k3s.off /usr/local/bin/k3s
+/usr/local/bin/k3s-killall.sh > /dev/null 2>&1
+k3s server --disable-agent --secrets-encryption --disable servicelb --tls-san <서버 노드의 Tailscale 주소> --write-kubeconfig-mode 600 > /root/k3s-server-only.log 2>&1 &
+P=$!
+for i in $(seq 1 90); do k3s kubectl get --raw /readyz >/dev/null 2>&1 && break; sleep 2; done
+k3s kubectl -n odo patch hpa odo-api --type merge -p '{"spec":{"minReplicas":1,"maxReplicas":1}}'
+k3s kubectl -n odo scale deployment odo-api --replicas=0
+for rs in $(k3s kubectl -n odo get rs -l app=odo-api -o name); do k3s kubectl -n odo scale "$rs" --replicas=0; done
+k3s kubectl -n odo delete pod -l app=odo-api --force --grace-period=0
+k3s kubectl -n odo get rs,pods
+kill $P; wait $P 2>/dev/null
+```
+
+   `--secrets-encryption`, `--disable`, `--tls-san`은 `/etc/systemd/system/k3s.service`의 `ExecStart`와 같게 둔다.
+
+4. 메모리 감시를 켜고 k3s를 시작한 뒤 앱을 1개로 올린다. 감시는 5초마다 남은 메모리와 큰 프로세스를 `/root/memwatch.log`에 적고, 150MB 밑이면 앱만 0개로 줄인다.
+
+```
+: > /root/memwatch.log
+( for i in $(seq 1 60); do a=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); echo "$(date +%T) avail=${a}MB | $(ps -eo rss,comm --sort=-rss | sed -n 2,5p | awk '{printf "%s=%dMB ", $2, $1/1024}')" >> /root/memwatch.log; if [ "$a" -lt 150 ]; then echo "STOP" >> /root/memwatch.log; k3s kubectl -n odo scale deployment odo-api --replicas=0; pkill -9 java; break; fi; sleep 5; done ) &
+W=$!
+systemctl start k3s
+sleep 90
+k3s kubectl -n odo scale deployment odo-api --replicas=1
+sleep 150
+k3s kubectl -n odo get pods
+free -m
+wait $W
+cat /root/memwatch.log
+```
+
+5. 사이트가 돌아오면 인스턴스를 중지하고 사용자 데이터를 비운 뒤 시작한다. 비우지 않으면 재부팅할 때마다 k3s가 꺼진다.
+6. 손으로 바꾼 것(HPA, ReplicaSet 수)은 다음 배포가 매니페스트로 덮는다. 원인을 고치는 PR이 머지되기 전까지는 `deploy` 워크플로를 Disable해 둔다.

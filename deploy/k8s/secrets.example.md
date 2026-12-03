@@ -102,4 +102,4 @@ sudo kubectl -n odo rollout status deployment/odo-api
 - `describe`에서 키 13개 이상이 그대로 있는지 확인한 뒤 재시작한다.
 - 터널 토큰은 같은 방법으로 `cloudflared-token`의 `token`을 고치고 `deployment/cloudflared`를 재시작한다.
 
-`rollout restart`는 새 파드가 준비된 뒤 옛 파드를 하나씩 내린다. 노드가 한 대(2GB)인데 앱 파드가 2개이면 새 파드를 놓을 메모리가 없어 멈춘다. 이때는 파드가 1개로 줄어든 뒤(`kubectl -n odo get hpa`)에 하거나, 노드를 추가한 뒤에 한다. 멈췄다면 `sudo kubectl -n odo rollout undo deployment/odo-api`로 되돌린다.
+`rollout restart`는 배포 방식(Recreate)대로 옛 파드를 내린 뒤 새 파드를 띄운다. 그동안 API가 약 30~40초 멈추므로 사용자가 적은 시간에 한다. 새 파드가 뜨지 않으면(`rollout status`가 끝나지 않음) Secret 값부터 확인한다. 앱은 필수 설정이 비면 시작하지 못한다.
