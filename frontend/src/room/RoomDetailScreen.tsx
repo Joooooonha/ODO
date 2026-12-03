@@ -82,6 +82,8 @@ function Loaded({ teamId, room, isLeader }: { teamId: number; room: RoomDetail; 
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const listHref = `/teams/${teamId}/practice-rooms`;
+  // 보여 줄 값이 하나도 없으면 빈 묶음을 그리지 않는다
+  const hasInfo = Boolean(room.address || room.password || room.rentalFee !== null || room.memo);
 
   function openMap() {
     if (!room.address) return;
@@ -137,20 +139,22 @@ function Loaded({ teamId, room, isLeader }: { teamId: number; room: RoomDetail; 
       <div className={styles.detailHead}>
         <h1 className={styles.detailTitle}>{room.name}</h1>
       </div>
-      <Section label="정보">
-        {room.address && (
-          <InfoRow label="주소" value={room.address} action={{ label: '지도에서 열기', onClick: openMap }} />
-        )}
-        {room.password && (
-          <InfoRow
-            label="비밀번호"
-            value={room.password}
-            action={{ label: '복사', onClick: () => void copyPassword() }}
-          />
-        )}
-        {room.rentalFee !== null && <InfoRow label="대관비" value={formatWon(room.rentalFee)} />}
-        {room.memo && <InfoRow label="메모" value={room.memo} multiline />}
-      </Section>
+      {hasInfo && (
+        <Section label="정보">
+          {room.address && (
+            <InfoRow label="주소" value={room.address} action={{ label: '지도에서 열기', onClick: openMap }} />
+          )}
+          {room.password && (
+            <InfoRow
+              label="비밀번호"
+              value={room.password}
+              action={{ label: '복사', onClick: () => void copyPassword() }}
+            />
+          )}
+          {room.rentalFee !== null && <InfoRow label="대관비" value={formatWon(room.rentalFee)} />}
+          {room.memo && <InfoRow label="메모" value={room.memo} multiline />}
+        </Section>
+      )}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

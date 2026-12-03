@@ -52,10 +52,18 @@ describe('화면', () => {
   });
 
   it('없는 값의 행은 두지 않는다', async () => {
-    await open({ address: null, password: null, rentalFee: null, memo: null });
-    for (const label of ['주소', '비밀번호', '대관비', '메모']) expect(hasRow(label)).toBe(false);
+    await open({ address: null, password: null });
+    for (const label of ['주소', '비밀번호']) expect(hasRow(label)).toBe(false);
+    expect(hasRow('대관비')).toBe(true);
+    expect(hasRow('메모')).toBe(true);
     expect(screen.queryByRole('button', { name: '지도에서 열기' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '복사' })).not.toBeInTheDocument();
+  });
+
+  it('보여 줄 값이 하나도 없으면 정보 묶음도 두지 않고 이름만 보인다', async () => {
+    await open({ address: null, password: null, rentalFee: null, memo: null });
+    expect(screen.queryByRole('region', { name: '정보' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '합정 A룸' })).toBeInTheDocument();
   });
 
   it('대관비가 0원이면 "0원" 행을 둔다', async () => {
