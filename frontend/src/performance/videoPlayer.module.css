@@ -1,0 +1,172 @@
+/* 영상 플레이어. DESIGN.md 6번 "영상 플레이어": 검정 바탕, 원본 비율, 휴대폰은 위에 붙어 따라오고 PC는 둥근 모서리 */
+.player {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* 휴대폰: 화면의 60%까지. 진행 막대(44px)와 코멘트 두 줄(112px) 자리는 남긴다 */
+  max-height: min(60dvh, calc(100dvh - 112px - 44px));
+  padding-top: env(safe-area-inset-top);
+  box-sizing: border-box;
+  background: var(--color-video-bg);
+  color: var(--color-on-video);
+  overflow: hidden;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--color-video-bg);
+}
+
+/* 컨트롤은 영상 위에 겹친다. 빈 곳을 누르면 영상으로 닿게 하고, 버튼만 받는다 */
+.overlay {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 0;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: none;
+}
+
+.overlay button,
+.overlay a,
+.failed {
+  pointer-events: auto;
+}
+
+.top {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-video-scrim);
+  color: var(--color-on-video);
+  cursor: pointer;
+}
+
+.bottom {
+  position: absolute;
+  inset: auto var(--space-2) var(--space-2) auto;
+  pointer-events: auto;
+}
+
+.failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.failedText {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+/* 진행 막대: 영상 바로 아래 흰 바탕. 누르는 영역은 44px */
+.barRow {
+  position: sticky;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--page-gutter);
+  background: var(--color-bg);
+}
+
+.time {
+  flex: none;
+  min-width: 2.5em;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.time:last-child {
+  text-align: right;
+}
+
+.slider {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 44px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.played {
+  display: block;
+  height: 100%;
+  background: var(--color-text);
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--radius-full);
+  background: var(--color-text);
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  /* PC: 따라오지 않고, 화면 높이의 70%까지, 둥근 모서리 */
+  .player {
+    position: relative;
+    max-height: 70dvh;
+    padding-top: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .overlay {
+    inset: 0;
+  }
+
+  .barRow {
+    position: static;
+    padding-inline: 0;
+  }
+}

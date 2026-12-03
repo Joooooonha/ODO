@@ -56,3 +56,6 @@ export const videoFormSchema = z.object({
       if (file.size > VIDEO_MAX_BYTES) ctx.addIssue({ code: 'custom', message: VIDEO_SIZE_ERROR });
     }),
 });
+
+/** 영상 정보 수정: 제목과 설명만 고친다(규칙은 올리기와 같다) */
+export const videoEditSchema = videoFormSchema.pick({ title: true, description: true });

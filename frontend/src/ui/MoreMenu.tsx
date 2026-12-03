@@ -43,17 +43,30 @@ function ordered(items: readonly MoreMenuItem[]): MoreMenuItem[] {
  * 더 보기 메뉴: 화면이나 항목에 딸린 덜 쓰는 행동. 휴대폰은 시트에 행 목록, PC는 버튼 바로 아래 팝오버.
  * DESIGN.md 6번 "더 보기 메뉴"
  */
-export function MoreMenu({ items, label = '더 보기' }: { items: readonly MoreMenuItem[]; label?: string }) {
+export function MoreMenu({
+  items,
+  label = '더 보기',
+  tone = 'default',
+}: {
+  items: readonly MoreMenuItem[];
+  label?: string;
+  /** 영상 위에 올릴 때 video */
+  tone?: 'default' | 'video';
+}) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const list = ordered(items);
-  return desktop ? <PopoverMenu items={list} label={label} /> : <SheetMenu items={list} label={label} />;
+  return desktop ? (
+    <PopoverMenu items={list} label={label} tone={tone} />
+  ) : (
+    <SheetMenu items={list} label={label} tone={tone} />
+  );
 }
 
-function PopoverMenu({ items, label }: { items: MoreMenuItem[]; label: string }) {
+function PopoverMenu({ items, label, tone }: { items: MoreMenuItem[]; label: string; tone: 'default' | 'video' }) {
   const { trigger, later, onOpenChangeComplete } = useAfterClose();
   return (
     <Menu.Root onOpenChangeComplete={onOpenChangeComplete}>
-      <Menu.Trigger ref={trigger} render={<IconButton label={label} icon={MoreVertical} />} />
+      <Menu.Trigger ref={trigger} render={<IconButton label={label} icon={MoreVertical} tone={tone} />} />
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={4} className={styles.positioner}>
           <Menu.Popup className={styles.popover} finalFocus={false}>
@@ -74,7 +87,7 @@ function PopoverMenu({ items, label }: { items: MoreMenuItem[]; label: string })
   );
 }
 
-function SheetMenu({ items, label }: { items: MoreMenuItem[]; label: string }) {
+function SheetMenu({ items, label, tone }: { items: MoreMenuItem[]; label: string; tone: 'default' | 'video' }) {
   const [open, setOpen] = useState(false);
   const { trigger, later, onOpenChangeComplete } = useAfterClose();
   return (
@@ -83,6 +96,7 @@ function SheetMenu({ items, label }: { items: MoreMenuItem[]; label: string }) {
         ref={trigger}
         label={label}
         icon={MoreVertical}
+        tone={tone}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       />
