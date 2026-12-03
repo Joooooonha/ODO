@@ -11,11 +11,10 @@ spec:
     matchLabels:
       app: odo-api
   strategy:
-    # 새 파드가 준비된 뒤 옛 파드를 내린다. 배포가 실패해도 옛 파드가 계속 응답한다.
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+    # 옛 파드를 내린 뒤 새 파드를 띄운다. 배포 때 API가 약 30~40초 멈춘다(무중단은 요구사항이 아니다).
+    # 노드 1대(2GB)에서 k3s가 약 1GB를 쓰고 남는 약 800MB에는 JVM이 하나만 들어간다.
+    # 새 파드를 먼저 띄우면(RollingUpdate) 노드가 메모리 부족으로 멈춘다(2026-12-02 장애, 14_Infra_spec.md).
+    type: Recreate
   template:
     metadata:
       labels:
@@ -38,10 +37,16 @@ spec:
                 name: odo-api-config
             - secretRef:
                 name: odo-api-secrets
+          env:
+            # 힙을 메모리 상한의 55%(약 420MB)로 둬 JVM 전체가 약 600MB를 넘지 않게 한다(이미지 기본값은 75%).
+            # 앱 1개에서 실측한 java는 약 430MB, 노드에 약 370MB가 남는다(14_Infra_spec.md "노드 메모리 실측").
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=55 -XX:+ExitOnOutOfMemoryError"
           resources:
-            # CPU 한도는 두지 않는다. HPA는 요청량 대비 사용률로 판단한다.
+            # 파드 하나가 노드를 거의 다 쓴다. CPU는 상한 없이 2 vCPU를 모두 쓰고(몰리는 시간은 CPU 버스트로 받는다),
+            # 메모리 상한 768Mi는 k3s와 시스템 파드가 쓰고 남는 약 800MB에 맞춘다.
             requests:
-              cpu: 500m
+              cpu: 1000m
               memory: 640Mi
             limits:
               memory: 768Mi
@@ -90,9 +95,11 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: odo-api
-  # 최대 수는 파드 수 × 커넥션 풀 크기 ≤ DB 최대 연결 수를 지킨다(03_Schedule_spec.md 인프라 7번). 노드 1대(2GB)에는 2개까지 들어간다.
+  # 1차는 앱 파드 1개로 잠근다(00_ServiceOverview_spec.md "1차의 확장 방식"). 노드 자동 확장을 붙일 때 푼다.
+  # 최대 2로 두었을 때 JVM 시작 때의 CPU 사용률로 2개로 늘어 노드가 멈췄다(2026-12-02 장애).
+  # 파드 수 × 커넥션 풀 크기 ≤ DB 최대 연결 수(03_Schedule_spec.md 인프라 7번): 1 × 10 ≤ 79.
   minReplicas: 1
-  maxReplicas: 2
+  maxReplicas: 1
   metrics:
     - type: Resource
       resource:
