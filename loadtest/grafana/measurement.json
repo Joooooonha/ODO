@@ -1,0 +1,2028 @@
+{
+  "title": "ODO 측정",
+  "uid": "odo-measurement",
+  "description": "13_LoadTest_spec.md의 \"측정용 대시보드\". 사용자(k6), 앱, DB, CPU 크레딧을 같은 시간축에 놓는다. 지표 이름은 초안이며 실제 데이터로 확인해 고친다.",
+  "tags": [
+    "odo",
+    "loadtest"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "name": "prom",
+        "label": "지표",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
+        "name": "tempo",
+        "label": "추적",
+        "type": "datasource",
+        "query": "tempo",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
+        "name": "cloudwatch",
+        "label": "CloudWatch",
+        "type": "datasource",
+        "query": "cloudwatch",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
+        "name": "pod",
+        "label": "파드",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prom}"
+        },
+        "query": {
+          "query": "label_values(http_server_requests_milliseconds_count{job=\"odo\"}, instance)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(http_server_requests_milliseconds_count{job=\"odo\"}, instance)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1,
+        "hide": 0,
+        "options": []
+      },
+      {
+        "name": "uri",
+        "label": "API",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prom}"
+        },
+        "query": {
+          "query": "label_values(http_server_requests_milliseconds_count{job=\"odo\"}, uri)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(http_server_requests_milliseconds_count{job=\"odo\"}, uri)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1,
+        "hide": 0,
+        "options": []
+      },
+      {
+        "name": "role",
+        "label": "k6 역할",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prom}"
+        },
+        "query": {
+          "query": "label_values(k6_http_reqs_total, role)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(k6_http_reqs_total, role)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1,
+        "hide": 0,
+        "options": []
+      },
+      {
+        "name": "step",
+        "label": "단계",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prom}"
+        },
+        "query": {
+          "query": "label_values(k6_http_reqs_total, step)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(k6_http_reqs_total, step)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "sort": 1,
+        "hide": 0,
+        "options": []
+      },
+      {
+        "name": "rds",
+        "label": "RDS 인스턴스",
+        "type": "textbox",
+        "query": "odo-db",
+        "current": {
+          "text": "odo-db",
+          "value": "odo-db"
+        },
+        "hide": 0,
+        "options": []
+      },
+      {
+        "name": "node",
+        "label": "노드 EC2 ID",
+        "type": "textbox",
+        "query": "i-xxxxxxxx",
+        "current": {
+          "text": "i-xxxxxxxx",
+          "value": "i-xxxxxxxx"
+        },
+        "hide": 0,
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "1. 개요",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "초당 요청 (사용자 쪽, 서버 쪽)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(k6_http_reqs_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "k6",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", uri!=\"/api/notifications/stream\"}[$__rate_interval]))",
+          "legendFormat": "서버",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "응답 시간 p95, p99 (사용자 쪽, 서버 쪽)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(k6_http_req_duration_milliseconds_bucket{role=~\"$role\"}[$__rate_interval])))",
+          "legendFormat": "k6 p95",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(k6_http_req_duration_milliseconds_bucket{role=~\"$role\"}[$__rate_interval])))",
+          "legendFormat": "k6 p99",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", uri!=\"/api/notifications/stream\"}[$__rate_interval])))",
+          "legendFormat": "서버 p95",
+          "refId": "C",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", uri!=\"/api/notifications/stream\"}[$__rate_interval])))",
+          "legendFormat": "서버 p99",
+          "refId": "D",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m",
+      "description": "사용자 쪽과 서버 쪽의 차이는 서버 밖(네트워크, 프록시)에서 쓴 시간이다"
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "오류율 (4xx, 5xx, 503)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 5,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", status=~\"4..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "4xx",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "5xx",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", status=\"503\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "503 (SERVER_BUSY, STORAGE_UNAVAILABLE)",
+          "refId": "C",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "파드 수",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 1,
+        "w": 3,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "count(count by (instance) (http_server_requests_milliseconds_count{job=\"odo\"}))",
+          "legendFormat": "파드",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "2. API별 ($uri)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "초당 요청",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (uri, method) (rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", uri=~\"$uri\"}[$__rate_interval]))",
+          "legendFormat": "{{method}} {{uri}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "p50, p95, p99",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, uri, method) (rate(http_server_requests_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", uri=~\"$uri\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{method}} {{uri}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, uri, method) (rate(http_server_requests_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", uri=~\"$uri\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{method}} {{uri}}",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, uri, method) (rate(http_server_requests_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", uri=~\"$uri\"}[$__rate_interval])))",
+          "legendFormat": "p99 {{method}} {{uri}}",
+          "refId": "C",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "응답 코드별",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (status) (rate(http_server_requests_milliseconds_count{job=\"odo\", instance=~\"$pod\", uri=~\"$uri\"}[$__rate_interval]))",
+          "legendFormat": "{{status}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "느린 요청 (추적). 열어서 연결 얻기, 쿼리, 나머지 구간을 본다",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "refId": "A",
+          "queryType": "traceql",
+          "limit": 20,
+          "query": "{ resource.service.name = \"odo\" && span.http.route =~ \"$uri\" } | select(duration)"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "3. 연결 풀",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "연결 수",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(hikaricp_connections_active{job=\"odo\", instance=~\"$pod\"})",
+          "legendFormat": "사용 중",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(hikaricp_connections_idle{job=\"odo\", instance=~\"$pod\"})",
+          "legendFormat": "놀고 있음",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(hikaricp_connections_pending{job=\"odo\", instance=~\"$pod\"})",
+          "legendFormat": "기다림",
+          "refId": "C",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "max(hikaricp_connections_max{job=\"odo\", instance=~\"$pod\"})",
+          "legendFormat": "최대",
+          "refId": "D",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "연결 획득 대기 시간",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(hikaricp_connections_acquire_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "p95",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(hikaricp_connections_acquire_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "p99",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "max(hikaricp_connections_acquire_max_milliseconds{job=\"odo\", instance=~\"$pod\"})",
+          "legendFormat": "1분 안의 최댓값",
+          "refId": "C",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m",
+      "description": "평균으로는 일부가 오래 기다리는 꼬리가 보이지 않는다. 기준선과 비교해 연결 대기로 느려졌는지 가른다"
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "대기 초과 (SERVER_BUSY)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 27,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(hikaricp_connections_timeout_total{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "대기 초과",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 15,
+      "type": "row",
+      "title": "4. 앱",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "프로세스 CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "process_cpu_usage{job=\"odo\", instance=~\"$pod\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "JVM 힙",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (instance) (jvm_memory_used_bytes{job=\"odo\", instance=~\"$pod\", area=\"heap\"})",
+          "legendFormat": "사용 {{instance}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (instance) (jvm_memory_max_bytes{job=\"odo\", instance=~\"$pod\", area=\"heap\"})",
+          "legendFormat": "최대 {{instance}}",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "GC 멈춤 (초당 멈춘 시간)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (instance) (rate(jvm_gc_pause_milliseconds_sum{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "스레드",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "jvm_threads_live_threads{job=\"odo\", instance=~\"$pod\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "5. DB (CloudWatch, $rds)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "DB CPU",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Average",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUUtilization"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "DB 연결 수",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "DatabaseConnections",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Maximum",
+          "period": "60",
+          "matchExact": true,
+          "label": "DatabaseConnections"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "읽기와 쓰기 지연",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "ReadLatency",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Average",
+          "period": "60",
+          "matchExact": true,
+          "label": "ReadLatency"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "WriteLatency",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Average",
+          "period": "60",
+          "matchExact": true,
+          "label": "WriteLatency"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "여유 메모리",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 45,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "FreeableMemory",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Minimum",
+          "period": "60",
+          "matchExact": true,
+          "label": "FreeableMemory"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "row",
+      "title": "6. CPU 크레딧 (노드 $node, RDS $rds)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "노드 크레딧",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/EC2",
+          "metricName": "CPUCreditBalance",
+          "dimensions": {
+            "InstanceId": "$node"
+          },
+          "statistic": "Minimum",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUCreditBalance"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/EC2",
+          "metricName": "CPUSurplusCreditBalance",
+          "dimensions": {
+            "InstanceId": "$node"
+          },
+          "statistic": "Maximum",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUSurplusCreditBalance"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "RDS 크레딧",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 54,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "CPUCreditBalance",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Minimum",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUCreditBalance"
+        },
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "B",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/RDS",
+          "metricName": "CPUSurplusCreditBalance",
+          "dimensions": {
+            "DBInstanceIdentifier": "$rds"
+          },
+          "statistic": "Maximum",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUSurplusCreditBalance"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "노드 CPU",
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "${cloudwatch}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 54,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "${cloudwatch}"
+          },
+          "refId": "A",
+          "queryMode": "Metrics",
+          "region": "ap-northeast-2",
+          "namespace": "AWS/EC2",
+          "metricName": "CPUUtilization",
+          "dimensions": {
+            "InstanceId": "$node"
+          },
+          "statistic": "Average",
+          "period": "60",
+          "matchExact": true,
+          "label": "CPUUtilization"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "row",
+      "title": "7. 위험 지점",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "S2 투표 처리 지연 (도착부터 커밋까지)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, result) (rate(odo_vote_processing_delay_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{result}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, result) (rate(odo_vote_processing_delay_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{result}}",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "S2 역전, S3 시계 차이",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(odo_vote_reordered_total{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "역전",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "odo_clock_offset_seconds{job=\"odo\", instance=~\"$pod\"} * 1000",
+          "legendFormat": "시계 차이 ms {{instance}}",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "N1 알림 하나의 받는 사람 수, 기록 시간",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 63,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(odo_notification_recipients_sum{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])) / sum(rate(odo_notification_recipients_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "평균 받는 사람 수",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(odo_notification_write_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "기록 시간 p95 ms",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "N3 전달 지연 (서버 쪽, 끝에서 끝까지)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(odo_notification_delivery_delay_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "서버 p95",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(odo_notification_delivery_delay_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "서버 p99",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(k6_odo_notification_delivery_milliseconds_bucket{role=~\"$role\"}[$__rate_interval])))",
+          "legendFormat": "k6 p95",
+          "refId": "C",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(k6_odo_notification_delivery_milliseconds_bucket{role=~\"$role\"}[$__rate_interval])))",
+          "legendFormat": "k6 p99",
+          "refId": "D",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m",
+      "description": "서버 쪽은 알림을 만든 시각부터 연결로 보낸 시각까지, k6 쪽은 받은 시각까지다. 다시 붙은 뒤의 따라잡기분은 k6 쪽에서 뺀다"
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "N4 감지기",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 71,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(odo_notification_detector_poll_milliseconds_bucket{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])))",
+          "legendFormat": "한 번 확인 p95 ms",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(rate(odo_notification_detector_accounts_sum{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])) / sum(rate(odo_notification_detector_accounts_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "한 번에 확인한 계정 수",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 35,
+      "type": "timeseries",
+      "title": "N5 연결 수, 연결 성공",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 71,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "odo_notification_connections{job=\"odo\", instance=~\"$pod\"}",
+          "legendFormat": "열린 연결 {{instance}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(odo_notification_stream_opened_total{job=\"odo\", instance=~\"$pod\"}[$__rate_interval]))",
+          "legendFormat": "연결 성공",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 36,
+      "type": "row",
+      "title": "8. 부하 도구 (k6, $role, $step)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 79,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 37,
+      "type": "timeseries",
+      "title": "가상 사용자, 시작하지 못한 흐름",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 80,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (role) (k6_vus{role=~\"$role\"})",
+          "legendFormat": "가상 사용자 {{role}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (role) (increase(k6_dropped_iterations_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "시작 못 한 흐름 {{role}}",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 38,
+      "type": "timeseries",
+      "title": "로그인",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 80,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_logins_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "로그인",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_login_failures_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "로그인 실패",
+          "refId": "B",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 39,
+      "type": "timeseries",
+      "title": "지점별 정확성과 무효",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 80,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (step) (increase(k6_odo_point_mismatch_total{role=~\"$role\", step=~\"$step\"}[$__rate_interval]))",
+          "legendFormat": "어긋남 {{step}}",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (step) (increase(k6_odo_point_late_total{role=~\"$role\", step=~\"$step\"}[$__rate_interval]))",
+          "legendFormat": "P6 늦은 회차 {{step}}",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum by (step) (increase(k6_odo_point_overrun_total{role=~\"$role\", step=~\"$step\"}[$__rate_interval]))",
+          "legendFormat": "P1 넘긴 주기 {{step}}",
+          "refId": "C",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "연결 묶음의 알림",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 88,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_stream_notifications_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "받은 알림",
+          "refId": "A",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_stream_gaps_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "빠짐과 겹침",
+          "refId": "B",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_stream_catch_up_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "따라잡기",
+          "refId": "C",
+          "interval": "2m"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "sum(increase(k6_odo_stream_resets_total{role=~\"$role\"}[$__rate_interval]))",
+          "legendFormat": "reset",
+          "refId": "D",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "지점별 단계의 응답 시간 (k6)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 88,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, step, name) (rate(k6_http_req_duration_milliseconds_bucket{role=~\"$role\", step=~\"$step\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{step}} {{name}}",
+          "refId": "A",
+          "interval": "2m"
+        }
+      ],
+      "interval": "2m"
+    }
+  ]
+}
