@@ -1,3 +1,4 @@
+import { NotificationLive } from '../notification/NotificationLive';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useMatches } from '@tanstack/react-router';
 import { useEffect } from 'react';
@@ -38,7 +39,12 @@ function UnavailableShell() {
 
 function ShellWithTeams() {
   const { data: teams } = useQuery(myTeamsQuery);
-  return <ShellView teams={teams} />;
+  return (
+    <>
+      <NotificationLive />
+      <ShellView teams={teams} />
+    </>
+  );
 }
 
 function ShellView({ teams }: { teams: MyTeam[] | undefined }) {

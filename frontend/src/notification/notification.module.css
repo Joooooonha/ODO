@@ -1,0 +1,98 @@
+/* 알림함(회색 바탕). DESIGN.md 6번 "목록 행", "묶음 머리글", "화면 바탕과 묶음 영역" */
+.screen {
+  padding-block: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--page-gutter);
+}
+
+.title {
+  font-size: var(--text-title-1-size);
+  line-height: var(--text-title-1-line-height);
+  font-weight: var(--text-title-1-weight);
+  letter-spacing: var(--text-title-1-tracking);
+}
+
+.groupWrap {
+  padding-inline: var(--page-gutter);
+}
+
+.group {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+/* 종류 아이콘 원: 흰 묶음 안이라 --color-bg-subtle */
+.kind {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.body {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.body strong {
+  font-weight: var(--text-body-strong-weight);
+}
+
+.remove {
+  flex: none;
+  align-self: center;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: var(--space-4) var(--page-gutter);
+}
+
+.moreFailed {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}

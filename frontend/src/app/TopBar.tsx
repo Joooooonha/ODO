@@ -1,4 +1,5 @@
 import { Bell } from 'lucide-react';
+import { useNotificationStore } from '../notification/notificationStore';
 import { TeamSwitchPopoverButton } from '../team/TeamSwitchButtons';
 import type { MyTeam } from '../team/currentTeam';
 import { NavLink } from './NavLink';
@@ -21,6 +22,7 @@ export function TopBar({ state, teamId, teamName, teams }: TopBarProps) {
   // 홈과 알림함은 모든 팀을 모아 보여 주므로 팀 바꾸기 자리를 비워 둔다
   const showTeamSwitch = state.section !== 'home' && state.section !== 'notifications';
   const bellCurrent = ariaCurrentOf('notifications', state);
+  const hasNew = useNotificationStore((store) => store.hasNew);
 
   return (
     <header data-testid="top-bar" className={styles.bar}>
@@ -43,11 +45,12 @@ export function TopBar({ state, teamId, teamName, teams }: TopBarProps) {
           ))}
           <NavLink
             href={navHref('notifications', teamId)}
-            aria-label={NAV_LABELS.notifications}
+            aria-label={hasNew ? `${NAV_LABELS.notifications}, 새 알림 있음` : NAV_LABELS.notifications}
             aria-current={bellCurrent}
             className={styles.bell}
           >
             <Bell aria-hidden size={24} strokeWidth={bellCurrent ? 2.5 : 2} />
+            {hasNew && <span data-testid="new-dot" aria-hidden className={styles.dot} />}
           </NavLink>
         </nav>
       </div>
