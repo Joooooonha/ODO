@@ -26,7 +26,10 @@ import { MembersTab } from '../performance/MembersTab';
 import { resetUploads } from '../performance/uploadStore';
 import { SongsTab } from '../performance/SongsTab';
 import { VideosTab } from '../performance/VideosTab';
+import { VideoDetailScreen } from '../performance/VideoDetailScreen';
+import { VideoEditScreen } from '../performance/VideoEditScreen';
 import { VideoUploadScreen } from '../performance/VideoUploadScreen';
+import { VideoViewsScreen } from '../performance/VideoViewsScreen';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
@@ -204,9 +207,24 @@ const teamChildren = [
     component: MembersAddScreen,
     staticData: { background: 'white' },
   }),
-  teamScreen('videos/$videoId', 'video-detail', '영상 상세', 'video'),
-  teamScreen('videos/$videoId/edit', 'video-edit', '영상 정보 수정', 'white'),
-  teamScreen('videos/$videoId/views', 'video-views', '시청 현황', 'gray'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'videos/$videoId',
+    component: VideoDetailScreen,
+    staticData: { background: 'video' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'videos/$videoId/edit',
+    component: VideoEditScreen,
+    staticData: { background: 'white' },
+  }),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'videos/$videoId/views',
+    component: VideoViewsScreen,
+    staticData: { background: 'gray' },
+  }),
 
   // 03_Schedule_spec.md
   teamScreen('schedules', 'schedules', '일정', 'gray'),

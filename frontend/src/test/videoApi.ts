@@ -93,6 +93,16 @@ interface Options {
   deleteResponse?: () => Response;
   /** 목록을 이 응답으로 바꾼다 */
   listResponse?: () => Response;
+  /** 영상 상세를 부른 차례대로 이 응답을 쓴다. 비면(또는 다 쓰면) 그 영상의 상세다 */
+  detailResponses?: (() => Response)[];
+  /** 상세의 재생 주소 만료 시각(기본은 한참 뒤) */
+  expiresAt?: string;
+  /** 영상 번호마다 설명(기본은 31번에 "0:40부터 대형 이동", 나머지는 없음) */
+  descriptions?: Record<number, string | null>;
+  recordViewResponse?: () => Response;
+  recordPlayResponse?: () => Response;
+  updateResponse?: () => Response;
+  viewsResponse?: () => Response;
 }
 
 /** 3번 공연의 연습 영상 서버. calls에는 부른 API를, bodies에는 보낸 본문을 모은다 */
@@ -105,6 +115,10 @@ export function videoServer(options: Options = {}) {
     /** 목록을 부른 쿼리(?뒤)를 모은다 */
     listQueries: [] as string[],
     completeCalls: 0,
+    detailCalls: 0,
+    /** 상세를 부를 때마다 받은 재생 주소(주소를 바꿔 받았는지 보려고 부른 번호를 붙인다) */
+    playbackUrls: [] as string[],
+    views: { ...VIEWS } as ViewsBody,
   };
   server.use(
     http.get('/api/performances/3/practice-videos', ({ request }) => {
@@ -152,6 +166,40 @@ export function videoServer(options: Options = {}) {
         { status: 201, headers: { Location: `/api/practice-videos/${id}` } },
       );
     }),
+    http.get('/api/practice-videos/:id', ({ params }) => {
+      state.calls.push(`GET /api/practice-videos/${params.id}`);
+      state.detailCalls += 1;
+      const custom = options.detailResponses?.[state.detailCalls - 1];
+      if (custom) return custom();
+      const video = state.videos.find((item) => String(item.id) === params.id);
+      if (!video) return HttpResponse.json({ code: 'PRACTICE_VIDEO_NOT_FOUND' }, { status: 404 });
+      const url = `https://r2.example/play/${video.id}?n=${state.detailCalls}`;
+      state.playbackUrls.push(url);
+      return HttpResponse.json(detailOf(video, options, url));
+    }),
+    http.put('/api/practice-videos/:id/views/me', ({ params }) => {
+      state.calls.push(`PUT /api/practice-videos/${params.id}/views/me`);
+      return options.recordViewResponse ? options.recordViewResponse() : new HttpResponse(null, { status: 204 });
+    }),
+    http.post('/api/practice-videos/:id/plays', ({ params }) => {
+      state.calls.push(`POST /api/practice-videos/${params.id}/plays`);
+      return options.recordPlayResponse ? options.recordPlayResponse() : new HttpResponse(null, { status: 204 });
+    }),
+    http.put('/api/practice-videos/:id', async ({ request, params }) => {
+      state.calls.push(`PUT /api/practice-videos/${params.id}`);
+      const body = (await request.json()) as { title: string; description: string | null };
+      state.bodies.push(body);
+      if (options.updateResponse) return options.updateResponse();
+      const video = state.videos.find((item) => String(item.id) === params.id)!;
+      video.title = body.title;
+      return HttpResponse.json(
+        detailOf(video, { ...options, descriptions: { [video.id]: body.description } }, 'https://r2.example/play/x'),
+      );
+    }),
+    http.get('/api/practice-videos/:id/views', ({ params }) => {
+      state.calls.push(`GET /api/practice-videos/${params.id}/views`);
+      return options.viewsResponse ? options.viewsResponse() : HttpResponse.json(state.views);
+    }),
     http.post('/api/practice-videos/:id/upload-completion', ({ params }) => {
       state.calls.push(`POST /api/practice-videos/${params.id}/upload-completion`);
       state.completeCalls += 1;
@@ -173,3 +221,35 @@ export function videoServer(options: Options = {}) {
 
 export const conflict = (code: string) => () => HttpResponse.json({ code }, { status: 409 });
 export const unavailable = () => HttpResponse.json({ code: 'STORAGE_UNAVAILABLE' }, { status: 503 });
+
+/** 시청 현황 응답 */
+export interface ViewsBody {
+  targetCount: number;
+  viewedCount: number;
+  viewed: { accountId: number; name: string; generation: number | null; viewedAt: string }[];
+  notViewed: { accountId: number; name: string; generation: number | null }[];
+}
+
+/** 대상 4명 중 3명이 봄(75%). 안 본 사람 1명 */
+export const VIEWS: ViewsBody = {
+  targetCount: 4,
+  viewedCount: 3,
+  viewed: [
+    { accountId: 51, name: '김지수', generation: 25, viewedAt: '2026-11-26T11:02:00Z' },
+    { accountId: 52, name: '최민수', generation: null, viewedAt: '2026-11-26T12:30:00Z' },
+    { accountId: 53, name: '한유진', generation: 24, viewedAt: '2026-11-27T01:00:00Z' },
+  ],
+  notViewed: [{ accountId: 60, name: '이서연', generation: 26 }],
+};
+
+const DEFAULT_DESCRIPTIONS: Record<number, string | null> = { 31: '0:40부터 대형 이동' };
+
+function detailOf(video: FakeVideo, options: Options, url: string) {
+  const descriptions = { ...DEFAULT_DESCRIPTIONS, ...options.descriptions };
+  return {
+    ...video,
+    performanceId: 3,
+    description: descriptions[video.id] ?? null,
+    playback: { url, expiresAt: options.expiresAt ?? '2099-01-01T00:00:00Z' },
+  };
+}

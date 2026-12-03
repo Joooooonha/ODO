@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { api } from '../api/http';
 
 // 연습 영상 목록과 업로드 API. 08_PracticeVideo_spec.md API 명세
@@ -80,3 +80,46 @@ export function completeVideoUpload(videoId: number) {
 export function deleteVideo(videoId: number) {
   return api<void>(`/api/practice-videos/${videoId}`, { method: 'DELETE' });
 }
+
+/** 영상 상세. 재생 주소는 잠깐만 쓸 수 있어 만료 시각이 함께 온다 */
+export interface PracticeVideoDetail extends PracticeVideoItem {
+  performanceId: number;
+  description: string | null;
+  playback: { url: string; expiresAt: string };
+}
+
+export const videoKey = (videoId: number) => ['practice-videos', videoId] as const;
+
+/**
+ * 영상 상세. 창으로 돌아올 때마다 다시 읽지 않는다(재생 중에 주소가 바뀌지 않게). 재생 주소를 새로 받을 때만 직접 다시 읽는다
+ */
+export const videoQuery = (videoId: number) =>
+  queryOptions({
+    queryKey: videoKey(videoId),
+    queryFn: () => api<PracticeVideoDetail>(`/api/practice-videos/${videoId}`),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+export const recordVideoView = (videoId: number) =>
+  api<void>(`/api/practice-videos/${videoId}/views/me`, { method: 'PUT' });
+
+export const recordVideoPlay = (videoId: number) =>
+  api<void>(`/api/practice-videos/${videoId}/plays`, { method: 'POST' });
+
+export function updateVideo(videoId: number, input: { title: string; description: string | null }) {
+  return api<PracticeVideoDetail>(`/api/practice-videos/${videoId}`, { method: 'PUT', body: input });
+}
+
+export interface VideoViews {
+  targetCount: number;
+  viewedCount: number;
+  viewed: { accountId: number; name: string; generation: number | null; viewedAt: string }[];
+  notViewed: { accountId: number; name: string; generation: number | null }[];
+}
+
+export const videoViewsQuery = (videoId: number) =>
+  queryOptions({
+    queryKey: [...videoKey(videoId), 'views'] as const,
+    queryFn: () => api<VideoViews>(`/api/practice-videos/${videoId}/views`),
+  });
