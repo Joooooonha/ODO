@@ -196,8 +196,9 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
   function onError() {
     const video = videoRef.current;
     if (!video) return;
-    // 주소가 만료돼 멈춘 것이면 주소만 새로 받아 보던 곳부터 이어 간다(한 번만. 그래도 안 되면 재생할 수 없는 영상이다)
-    if (refreshing.current || (isExpired() && refreshedFor.current !== source.url)) {
+    // 주소 오류로 멈췄을 수 있어 이 주소로 아직 새로 받은 적이 없으면 한 번은 새로 받아 보던 곳부터 이어 간다.
+    // 기기 시계가 늦어 만료로 보이지 않아도 저장소는 만료로 볼 수 있다. 새로 받고도 오류면 재생할 수 없는 영상이다
+    if (refreshing.current || refreshedFor.current !== source.url) {
       resume.current = { at: video.currentTime, play: !video.paused || playAfterSource.current };
       void refresh();
       return;

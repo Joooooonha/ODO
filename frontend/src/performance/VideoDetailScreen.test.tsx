@@ -215,15 +215,25 @@ describe('재생 주소와 재생 오류', () => {
     await waitFor(() => expect(FakeMedia.playCount(video)).toBe(1));
   });
 
-  it('주소가 만료되지 않았는데 재생이 오류면 "이 브라우저에서 재생할 수 없는 영상이에요"와 "다시 불러오기"를 보여 준다', async () => {
+  it('만료로 보이지 않아도 재생이 주소 오류로 멈추면 한 번은 새 주소를 받아 보고, 안내는 띄우지 않는다(기기 시계가 늦은 경우)', async () => {
     const { video, api } = await openDetail();
     act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(api.detailCalls).toBe(2));
+    await waitFor(() => expect(video).toHaveAttribute('src', api.playbackUrls[1]));
+    expect(screen.queryByText('이 브라우저에서 재생할 수 없는 영상이에요')).not.toBeInTheDocument();
+  });
+
+  it('새 주소로도 재생이 오류면 "이 브라우저에서 재생할 수 없는 영상이에요"와 "다시 불러오기"를 보여 준다', async () => {
+    const { video, api } = await openDetail();
+    act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(video).toHaveAttribute('src', api.playbackUrls[1]));
+    act(() => FakeMedia.fail(video, 4));
     expect(await screen.findByText('이 브라우저에서 재생할 수 없는 영상이에요')).toBeInTheDocument();
-    expect(api.detailCalls).toBe(1);
+    expect(api.detailCalls).toBe(2);
     // 코멘트 자리는 그대로 쓸 수 있다
     expect(screen.getByTestId('video-comments')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
-    await waitFor(() => expect(api.detailCalls).toBe(2));
+    await waitFor(() => expect(api.detailCalls).toBe(3));
   });
 });
 

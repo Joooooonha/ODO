@@ -197,7 +197,7 @@ function Loaded({
   );
 }
 
-/** 설명: 두 줄까지 보이고, 넘치면 "더 보기"로 펼친다 */
+/** 설명: 한 줄까지 보이고, 넘치면 "더 보기"로 펼친다 */
 function Description({ text }: { text: string }) {
   const node = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
