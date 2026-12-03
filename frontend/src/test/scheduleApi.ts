@@ -211,3 +211,76 @@ export function scheduleServer(options: ScheduleServerOptions = {}) {
 export function manySchedules(count: number): FakeScheduleItem[] {
   return Array.from({ length: count }, (_, index) => scheduleItem(100 + index, { title: `연습 ${index + 1}` }));
 }
+
+// ---- 일정 만들기와 수정, 연습실(고르기 시트) ----
+
+export interface FakeRoomItem {
+  id: number;
+  name: string;
+  address: string | null;
+  rentalFee: number | null;
+}
+
+export const ROOM_A: FakeRoomItem = { id: 3, name: '합정 A룸', address: '서울 마포구 양화로 100', rentalFee: 15000 };
+export const ROOM_B: FakeRoomItem = { id: 4, name: '신촌 B룸', address: null, rentalFee: null };
+
+export interface ScheduleWriteOptions {
+  rooms?: FakeRoomItem[];
+  /** 일정 만들기, 일정 수정, 연습실 등록을 이 응답으로 바꾼다. undefined를 돌려주면 기본 응답이다 */
+  createResponse?: () => Response | undefined;
+  updateResponse?: () => Response | undefined;
+  createRoomResponse?: () => Response | undefined;
+  /** 연습실 목록을 이 응답으로 바꾼다 */
+  roomsResponse?: () => Response;
+}
+
+/** 일정 만들기, 수정, 연습실 목록과 등록을 받는 서버. scheduleServer와 performanceServer를 먼저 켠 뒤 쓴다 */
+export function scheduleWriteServer(options: ScheduleWriteOptions = {}) {
+  const state = {
+    rooms: [...(options.rooms ?? [ROOM_A, ROOM_B])],
+    created: [] as Record<string, unknown>[],
+    updated: [] as Record<string, unknown>[],
+    roomBodies: [] as Record<string, unknown>[],
+    roomListCalls: 0,
+  };
+  server.use(
+    http.get('/api/teams/7/practice-rooms', () => {
+      state.roomListCalls += 1;
+      return options.roomsResponse ? options.roomsResponse() : HttpResponse.json(state.rooms);
+    }),
+    http.post('/api/teams/7/practice-rooms', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      state.roomBodies.push(body);
+      const custom = options.createRoomResponse?.();
+      if (custom) return custom;
+      const room = {
+        id: 9,
+        teamId: 7,
+        name: String(body.name),
+        address: (body.address as string | null) ?? null,
+        password: (body.password as string | null) ?? null,
+        rentalFee: (body.rentalFee as number | null) ?? null,
+        memo: (body.memo as string | null) ?? null,
+        createdAt: '2026-11-27T05:00:00Z',
+        updatedAt: '2026-11-27T05:00:00Z',
+      };
+      state.rooms = [...state.rooms, { id: 9, name: room.name, address: room.address, rentalFee: room.rentalFee }];
+      return HttpResponse.json(room, { status: 201, headers: { Location: '/api/practice-rooms/9' } });
+    }),
+    http.post('/api/teams/7/schedules', async ({ request }) => {
+      state.created.push((await request.json()) as Record<string, unknown>);
+      const custom = options.createResponse?.();
+      if (custom) return custom;
+      return HttpResponse.json(scheduleDetail({ id: 77 }), { status: 201, headers: { Location: '/api/schedules/77' } });
+    }),
+    http.put('/api/schedules/12', async ({ request }) => {
+      state.updated.push((await request.json()) as Record<string, unknown>);
+      const custom = options.updateResponse?.();
+      if (custom) return custom;
+      return HttpResponse.json(scheduleDetail());
+    }),
+    // 만든 일정 상세(77번)
+    http.get('/api/schedules/77', () => HttpResponse.json(scheduleDetail({ id: 77, title: '자유 연습' }))),
+  );
+  return state;
+}

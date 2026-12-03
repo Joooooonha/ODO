@@ -74,6 +74,11 @@ function dateWithWeekday(parts: SeoulParts, now: SeoulParts): string {
   return `${monthDay(parts, now)} (${WEEKDAYS[parts.weekday]})`;
 }
 
+/** 시각만: 오후 9:00 */
+export function formatClockTime(value: DateInput): string {
+  return clock(seoulParts(value));
+}
+
 /** 오늘, 어제, 그 전은 날짜. 지난 시각과 묶음 머리글이 같이 쓴다 */
 function dayLabel(at: SeoulParts, now: SeoulParts): string | null {
   const diff = dayNumber(now) - dayNumber(at);

@@ -34,7 +34,9 @@ import { VideoUploadScreen } from '../performance/VideoUploadScreen';
 import { VideoViewsScreen } from '../performance/VideoViewsScreen';
 import { InviteScreen } from '../team/InviteScreen';
 import { NoTeamScreen } from '../team/NoTeamScreen';
+import { ScheduleCreateScreen } from '../schedule/ScheduleCreateScreen';
 import { ScheduleDetailScreen } from '../schedule/ScheduleDetailScreen';
+import { ScheduleEditScreen } from '../schedule/ScheduleEditScreen';
 import { ScheduleListScreen } from '../schedule/ScheduleListScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { TeamTabScreen } from '../team/TeamTabScreen';
@@ -243,14 +245,24 @@ const teamChildren = [
     component: ScheduleListScreen,
     staticData: { background: 'gray' },
   }),
-  teamScreen('schedules/new', 'schedule-new', '일정 만들기', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'schedules/new',
+    component: ScheduleCreateScreen,
+    staticData: { background: 'white' },
+  }),
   createRoute({
     getParentRoute: () => teamRoute,
     path: 'schedules/$scheduleId',
     component: ScheduleDetailScreen,
     staticData: { background: 'gray' },
   }),
-  teamScreen('schedules/$scheduleId/edit', 'schedule-edit', '일정 수정', 'white'),
+  createRoute({
+    getParentRoute: () => teamRoute,
+    path: 'schedules/$scheduleId/edit',
+    component: ScheduleEditScreen,
+    staticData: { background: 'white' },
+  }),
   teamScreen('schedules/$scheduleId/participants', 'schedule-participants', '참여자', 'gray'),
   teamScreen('practice-rooms', 'practice-rooms', '연습실', 'gray'),
   teamScreen('practice-rooms/new', 'practice-room-new', '연습실 등록', 'white'),
