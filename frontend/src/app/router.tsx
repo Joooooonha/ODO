@@ -16,6 +16,7 @@ import { createQueryClient } from '../api/queryClient';
 import { loginHref, sanitizeRedirect } from '../auth/redirect';
 import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotificationScreen } from '../notification/NotificationScreen';
+import { HomeScreen } from '../home/HomeScreen';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
@@ -98,7 +99,12 @@ const inviteRoute = createRoute({
   component: InviteScreen,
   staticData: { background: 'white' },
 });
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', ...screen('home', '홈', 'gray') });
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: HomeScreen,
+  staticData: { background: 'gray' },
+});
 const notificationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/notifications',

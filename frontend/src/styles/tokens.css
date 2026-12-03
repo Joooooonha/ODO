@@ -55,6 +55,11 @@
   --text-tile-line-height: 1;
   --text-tile-weight: 800;
 
+  /* 날짜 타일의 일(6번 "날짜 타일"): 24px 굵기 800 */
+  --text-date-size: 1.5rem;
+  --text-date-line-height: 1.25;
+  --text-date-weight: 800;
+
   --text-title-1-size: 1.375rem;
   --text-title-1-line-height: 1.35;
   --text-title-1-weight: 800;

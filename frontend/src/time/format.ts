@@ -111,6 +111,21 @@ export function formatScheduleRange(start: DateInput, end: DateInput, now: Date 
   return `${head} ~ ${clock(to, !samePeriod)}`;
 }
 
+/** 일정의 시간만 쓰는 범위(날짜는 따로 보여 줄 때): 오후 7:00 ~ 9:00. 날짜가 바뀌면 양쪽에 날짜를 쓴다 */
+export function formatTimeRange(start: DateInput, end: DateInput, now: Date = new Date()): string {
+  const from = seoulParts(start);
+  const to = seoulParts(end);
+  if (dayNumber(from) !== dayNumber(to)) return formatScheduleRange(start, end, now);
+  const samePeriod = from.hour < 12 === to.hour < 12;
+  return `${clock(from)} ~ ${clock(to, !samePeriod)}`;
+}
+
+/** 날짜 타일에 쓰는 한국 시간의 월, 일, 요일 */
+export function seoulDate(value: DateInput): { month: number; day: number; weekday: string } {
+  const at = seoulParts(value);
+  return { month: at.month, day: at.day, weekday: WEEKDAYS[at.weekday] ?? '' };
+}
+
 /** 연습 시간: 30분, 2시간, 1시간 30분 */
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
