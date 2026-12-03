@@ -1,0 +1,106 @@
+/* 첫 화면(회색 바탕). DESIGN.md 6번 "화면 바탕과 묶음 영역", "날짜 타일", "목록 행", "시점과 시각 표기" */
+.screen {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-4) 0;
+}
+
+.caption {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.body {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.next {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.nextText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nextHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nextTitle {
+  overflow: hidden;
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todoEmpty {
+  padding-block: var(--space-3) 0;
+}
+
+.todoEmptyTitle {
+  margin: 0;
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+/* 투표 마감: 두 줄, 오른쪽 정렬. 24시간 안이면 경고색, 굵기 600 */
+.deadline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--color-text-secondary);
+}
+
+.deadline[data-urgent='true'] {
+  color: var(--color-warning-text);
+  font-weight: var(--text-label-weight);
+}
+
+.skeletonSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.skeletonSection + .skeletonSection {
+  margin-top: var(--space-3);
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chevron {
+  flex: none;
+  align-self: center;
+  color: var(--color-text-tertiary);
+}

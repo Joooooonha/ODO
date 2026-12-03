@@ -24,6 +24,10 @@ export interface ListRowProps {
   onClick?: () => void;
   /** 시트를 여는 설정 행(예: "이름")에도 꺾쇠를 둘 때. 링크 행에는 늘 있다 */
   chevron?: boolean;
+  /** 링크 행이어도 꺾쇠를 두지 않는다(오른쪽 열에 마감이나 날짜가 있는 행) */
+  noChevron?: boolean;
+  /** 행의 링크나 버튼에 붙일 data 속성(테스트와 스타일 훅) */
+  mainData?: Record<`data-${string}`, string>;
   /** 하나씩 지울 수 있는 행. 확인 없이 바로 지운다 */
   onRemove?: () => void;
   /** 지우기 버튼의 이름(예: "알림 지우기") */
@@ -42,6 +46,8 @@ export function ListRow({
   href,
   onClick,
   chevron = false,
+  noChevron = false,
+  mainData,
   onRemove,
   removeLabel = '지우기',
 }: ListRowProps) {
@@ -66,7 +72,7 @@ export function ListRow({
         {description && <span className={styles.description}>{description}</span>}
       </span>
       {trailing && <span className={styles.trailing}>{trailing}</span>}
-      {(href || chevron) && (
+      {(href || chevron) && !noChevron && (
         <ChevronRight data-testid="row-chevron" aria-hidden="true" size={20} className={styles.chevron} />
       )}
     </>
@@ -75,7 +81,7 @@ export function ListRow({
   let main: ReactNode;
   if (href) {
     main = (
-      <NavLink href={href} className={styles.main} data-interactive="">
+      <NavLink href={href} className={styles.main} data-interactive="" {...mainData}>
         {body}
       </NavLink>
     );
@@ -87,12 +93,17 @@ export function ListRow({
         className={styles.main}
         data-interactive=""
         aria-current={current ? 'true' : undefined}
+        {...mainData}
       >
         {body}
       </button>
     );
   } else {
-    main = <div className={styles.main}>{body}</div>;
+    main = (
+      <div className={styles.main} {...mainData}>
+        {body}
+      </div>
+    );
   }
 
   return (

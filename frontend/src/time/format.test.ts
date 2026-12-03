@@ -7,6 +7,7 @@ import {
   formatMonthDay,
   formatScheduleDateTime,
   formatScheduleRange,
+  formatTimeRange,
   formatVideoTime,
 } from './format';
 
@@ -86,6 +87,26 @@ describe('일정의 시간 범위', () => {
     expect(formatScheduleRange(kst('2027-01-02T19:00:00'), kst('2027-01-02T21:00:00'), NOW)).toBe(
       '2027년 1월 2일 (토) 오후 7:00 ~ 9:00',
     );
+  });
+});
+
+describe('일정의 시간만 쓰는 범위(날짜는 따로 보여 줄 때)', () => {
+  it('같은 날, 오전과 오후가 같으면 끝 시각만 쓴다', () => {
+    expect(formatTimeRange(kst('2026-11-28T19:00:00'), kst('2026-11-28T21:00:00'), NOW)).toBe('오후 7:00 ~ 9:00');
+  });
+
+  it('같은 날, 오전과 오후가 바뀌면 끝에도 오전, 오후를 쓴다', () => {
+    expect(formatTimeRange(kst('2026-11-28T10:00:00'), kst('2026-11-28T13:00:00'), NOW)).toBe('오전 10:00 ~ 오후 1:00');
+  });
+
+  it('날짜가 바뀌면 양쪽에 날짜를 쓴다', () => {
+    expect(formatTimeRange(kst('2026-11-27T22:00:00'), kst('2026-11-28T02:00:00'), NOW)).toBe(
+      '11월 27일 (금) 오후 10:00 ~ 11월 28일 (토) 오전 2:00',
+    );
+  });
+
+  it('올해가 아니어도 같은 날이면 날짜를 쓰지 않는다', () => {
+    expect(formatTimeRange(kst('2027-01-02T19:00:00'), kst('2027-01-02T21:00:00'), NOW)).toBe('오후 7:00 ~ 9:00');
   });
 });
 
