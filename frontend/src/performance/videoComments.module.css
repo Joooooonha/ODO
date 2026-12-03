@@ -1,0 +1,190 @@
+/* 코멘트 목록. DESIGN.md 6번 "코멘트 스레드": 시점 열 40px, 펼친 스레드와 강조는 --color-accent-subtle 바탕 */
+.section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+.status {
+  padding-inline: var(--page-gutter);
+}
+
+.heading {
+  padding: var(--space-4) var(--page-gutter) var(--space-2);
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.thread {
+  /* 점을 눌러 스크롤할 때 위에 붙어 따라오는 영상과 진행 막대에 가리지 않게 한다 */
+  scroll-margin-top: calc(var(--video-sticky-height, 0px) + var(--space-2));
+  border-top: 1px solid var(--color-border);
+}
+
+.thread[data-expanded='true'],
+.thread[data-highlight='true'] {
+  background: var(--color-accent-subtle);
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--page-gutter);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* 시점 열은 40px로 고정해 줄마다 같은 자리에 선다 */
+.time {
+  flex: none;
+  width: 40px;
+  color: var(--color-accent-text);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.byline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.author {
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+}
+
+.when {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.replies {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+/* 펼친 머리줄: 시점과 "코멘트 N개" */
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.count {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+}
+
+.thread[data-expanded='true'] .toggle {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+/* 머리줄과 코멘트 사이는 --space-3 */
+.expandedBody {
+  padding: var(--space-3) var(--page-gutter) var(--space-3);
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.comment[data-reply='true'] {
+  margin-inline-start: var(--space-6);
+}
+
+.commentBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.text {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+/* "답하기"는 답 글자 열에 맞춘다(답 들여쓰기 + 아바타 28px + 간격). 글자 버튼의 안쪽 여백(--space-3)만큼 당겨 글자가 맞게 한다 */
+.replyAction {
+  margin-top: var(--space-2);
+  margin-inline-start: calc(var(--space-6) + 28px + var(--space-2) - var(--space-3));
+}
+
+@media (min-width: 1024px) {
+  /* 코멘트 열: 화면 높이에 맞추고 목록만 스크롤한다. 입력 영역은 맨 아래에 남는다 */
+  .section {
+    position: sticky;
+    top: calc(var(--nav-height) + var(--space-6));
+    height: calc(100dvh - var(--nav-height) - var(--space-6) * 2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  /* PC: 코멘트 열은 혼자 스크롤하고, 입력 영역은 열 맨 아래에 남는다 */
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .thread {
+    scroll-margin-top: 0;
+  }
+}

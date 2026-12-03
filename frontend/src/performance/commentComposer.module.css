@@ -1,0 +1,105 @@
+/* 코멘트 입력(시트 안, PC 열 맨 아래). DESIGN.md 6번 "코멘트 스레드"의 시점 칩 */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contextRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.chip {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.replyTarget {
+  margin: 0;
+  color: var(--color-accent-text);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line-height);
+  font-weight: var(--text-label-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  max-height: 40dvh;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-input-size);
+  line-height: var(--text-input-line-height);
+  resize: none;
+}
+
+.textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.textarea:focus {
+  border-color: var(--color-focus);
+  outline: 1px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.below {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.count {
+  margin-inline-start: auto;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-limit] {
+  color: var(--color-danger-text);
+}
+
+/* 오류 안내는 버튼 바로 위에 쌓는다 */
+.send {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* PC: 코멘트 열 맨 아래에 붙는다 */
+.composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--page-gutter) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}

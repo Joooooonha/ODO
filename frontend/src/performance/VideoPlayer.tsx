@@ -1,9 +1,21 @@
 import { useCanGoBack, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, Maximize, Pause, Play } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { formatVideoTime } from '../time/format';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import type { PlayerClock, PlayerHandle } from './playerClock';
+import { VideoMarkers, type MarkerThread } from './VideoMarkers';
 import styles from './videoPlayer.module.css';
 
 /** 컨트롤은 재생 중 이만큼 가만히 두면 숨긴다. DESIGN.md 6번 "영상 플레이어" */
@@ -25,6 +37,14 @@ interface VideoPlayerProps {
   onRefresh: () => Promise<Playback | null>;
   /** 이 화면에서 처음 재생할 때 한 번 */
   onFirstPlay: () => void;
+  /** 재생 위치를 알린다(코멘트 버튼과 스레드 강조가 읽는다) */
+  clock: PlayerClock;
+  /** 진행 막대 위에 점으로 찍을 스레드(시점 순) */
+  markers: MarkerThread[];
+  /** 점을 눌렀다. 영상은 그 시점으로 옮겨 두었다 */
+  onMarkerPress: (threadId: number) => void;
+  /** 밖에서 영상을 옮기거나 멈출 때 쓴다 */
+  ref?: Ref<PlayerHandle>;
 }
 
 const absoluteUrl = (url: string) => new URL(url, window.location.href).href;
@@ -34,7 +54,17 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
  * 영상 플레이어(브라우저 기본 컨트롤 없이 직접 그린다). 08_PracticeVideo_spec.md "영상 상세", "기록과 재생 주소".
  * 위: 영상과 겹친 컨트롤(뒤로, 더 보기, 가운데 재생, 전체 화면). 아래: 진행 막대와 시각
  */
-export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }: VideoPlayerProps) {
+export function VideoPlayer({
+  playback,
+  fallback,
+  more,
+  onRefresh,
+  onFirstPlay,
+  clock,
+  markers,
+  onMarkerPress,
+  ref,
+}: VideoPlayerProps) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const playerRef = useRef<HTMLDivElement>(null);
@@ -138,6 +168,11 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
     video.currentTime = clamp(seconds, 0, duration > 0 ? duration : Number.MAX_SAFE_INTEGER);
   }
 
+  function onTimeChange(seconds: number) {
+    setTime(seconds);
+    clock.set(seconds);
+  }
+
   function enterFullscreen() {
     const player = playerRef.current;
     if (player?.requestFullscreen) {
@@ -158,6 +193,13 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
   useEffect(() => {
     latest.current = { togglePlay, seek, time, touch };
   });
+  useImperativeHandle(ref, () => ({
+    seekTo: (seconds) => latest.current.seek(seconds),
+    pause: () => {
+      const video = videoRef.current;
+      if (video && !video.paused) video.pause();
+    },
+  }));
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -277,8 +319,8 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
           }}
           onPause={() => setPlaying(false)}
           onEnded={() => setPlaying(false)}
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-          onSeeking={(event) => setTime(event.currentTarget.currentTime)}
+          onTimeUpdate={(event) => onTimeChange(event.currentTarget.currentTime)}
+          onSeeking={(event) => onTimeChange(event.currentTarget.currentTime)}
           onLoadedMetadata={onLoadedMetadata}
           onDurationChange={(event) =>
             setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)
@@ -336,6 +378,17 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
         </div>
       </div>
       <div className={styles.barRow} style={{ top: playerHeight }}>
+        <div className={styles.markerSlot}>
+          <VideoMarkers
+            threads={markers}
+            duration={duration}
+            onPress={(threadId, position) => {
+              seek(position);
+              touch();
+              onMarkerPress(threadId);
+            }}
+          />
+        </div>
         <span className={styles.time}>{formatVideoTime(time)}</span>
         <div
           role="slider"

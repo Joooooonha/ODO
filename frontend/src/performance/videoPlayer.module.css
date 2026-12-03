@@ -5,8 +5,8 @@
   z-index: 2;
   width: 100%;
   aspect-ratio: 16 / 9;
-  /* 휴대폰: 화면의 60%까지. 진행 막대(44px)와 코멘트 두 줄(112px) 자리는 남긴다 */
-  max-height: min(60dvh, calc(100dvh - 112px - 44px));
+  /* 휴대폰: 화면의 60%까지. 점 줄과 진행 막대(44px씩)와 코멘트 두 줄(112px) 자리는 남긴다 */
+  max-height: min(60dvh, calc(100dvh - 112px - 88px));
   padding-top: env(safe-area-inset-top);
   box-sizing: border-box;
   background: var(--color-video-bg);
@@ -91,18 +91,58 @@
   line-height: var(--text-body-line-height);
 }
 
-/* 진행 막대: 영상 바로 아래 흰 바탕. 누르는 영역은 44px */
+/* 점 줄(44px)과 진행 막대(44px): 영상 바로 아래 흰 바탕. 점 줄은 진행 막대 바로 위이고 세로로 겹치지 않는다 */
 .barRow {
   position: sticky;
   z-index: 2;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 44px 44px;
+  column-gap: var(--space-3);
   align-items: center;
-  gap: var(--space-3);
   padding-inline: var(--page-gutter);
   background: var(--color-bg);
 }
 
+.markerSlot {
+  grid-column: 2;
+  grid-row: 1;
+  height: 44px;
+}
+
+.markerRow {
+  position: relative;
+  height: 44px;
+  cursor: pointer;
+}
+
+/* 점: 10px 원, 흰 테두리 2px. 합친 점은 위에 개수 */
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.markerCount {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: var(--space-1);
+  color: var(--color-accent-text);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
 .time {
+  grid-row: 2;
   flex: none;
   min-width: 2.5em;
   font-size: var(--text-caption-size);
@@ -111,12 +151,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.time:first-of-type {
+  grid-column: 1;
+}
+
 .time:last-child {
+  grid-column: 3;
   text-align: right;
 }
 
 .slider {
   position: relative;
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex: 1;
   align-items: center;

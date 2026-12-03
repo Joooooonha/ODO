@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../api/http';
 import { errorMessage } from '../api/errorMessage';
 import { useSession } from '../auth/session';
@@ -21,9 +21,14 @@ import {
   recordVideoView,
   videoKey,
   videoQuery,
+  threadsQuery,
   videosKey,
   type PracticeVideoDetail,
+  type VideoThread,
 } from './practiceVideoApi';
+import { CommentComposer, type ComposerHandle } from './CommentComposer';
+import { createPlayerClock, type PlayerHandle } from './playerClock';
+import { VideoComments, type ScrollRequest } from './VideoComments';
 import { VideoPlayer } from './VideoPlayer';
 import styles from './videoDetail.module.css';
 
@@ -105,6 +110,17 @@ function Loaded({
   const [extraPlays, setExtraPlays] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const threads = useQuery(threadsQuery(video.id));
+  const [clock] = useState(createPlayerClock);
+  const player = useRef<PlayerHandle>(null);
+  const composer = useRef<ComposerHandle>(null);
+  // 한 번에 하나만 펼친다. 점을 누르거나 새로 쓴 스레드는 목록에서 보이게 스크롤을 요청한다
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [scrollRequest, setScrollRequest] = useState<ScrollRequest | null>(null);
+  const markers = useMemo(
+    () => (threads.data ?? []).map((thread) => ({ id: thread.id, position: thread.positionSeconds })),
+    [threads.data],
+  );
   const listHref = `/teams/${teamId}/performances/${video.performanceId}/videos`;
 
   // 화면에 들어오면 시청 확인을 한 번 기록한다. 실패해도 알리지 않는다(다음에 들어올 때 다시 기록된다)
@@ -144,12 +160,31 @@ function Loaded({
     showToast('영상을 삭제했어요');
   }
 
+  function showThread(threadId: number) {
+    setExpandedId(threadId);
+    setScrollRequest((current) => ({ threadId, count: (current?.count ?? 0) + 1 }));
+  }
+
+  /** 접은 스레드를 누르면 그 시점으로 가서 펼치고, 펼친 스레드의 머리줄을 다시 누르면 접기만 한다 */
+  function toggleThread(thread: VideoThread) {
+    if (expandedId === thread.id) {
+      setExpandedId(null);
+      return;
+    }
+    player.current?.seekTo(thread.positionSeconds);
+    setExpandedId(thread.id);
+  }
+
   const generation = roster.data?.find((member) => member.accountId === video.uploaderAccountId)?.generation ?? null;
 
   return (
     <div className={styles.page}>
       <div className={styles.main}>
         <VideoPlayer
+          ref={player}
+          clock={clock}
+          markers={markers}
+          onMarkerPress={showThread}
           playback={video.playback}
           fallback={listHref}
           onFirstPlay={firstPlay}
@@ -181,9 +216,19 @@ function Loaded({
           {video.description && <Description text={video.description} />}
         </div>
       </div>
-      <section data-testid="video-comments" aria-label="코멘트" className={styles.comments}>
-        <p className={styles.soon}>코멘트는 곧 만나요</p>
-      </section>
+      <VideoComments
+        threads={threads}
+        rosterPending={roster.isPending}
+        generationOf={(accountId) => roster.data?.find((member) => member.accountId === accountId)?.generation ?? null}
+        clock={clock}
+        expandedId={expandedId}
+        onToggle={toggleThread}
+        onReply={(thread) => composer.current?.reply(thread)}
+        scrollRequest={scrollRequest}
+        composer={
+          <CommentComposer ref={composer} videoId={video.id} clock={clock} player={player} onSent={showThread} />
+        }
+      />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
