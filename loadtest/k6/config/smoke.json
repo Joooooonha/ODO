@@ -59,6 +59,40 @@
         { "schedules": 3, "rounds": 1 }
       ]
     },
-    "P7": { "uploads": 20, "heavyNotifications": 50 }
+    "P7": { "uploads": 20, "heavyNotifications": 50 },
+    "P4": {
+      "steps": [
+        { "connections": 9, "duration": "40s" },
+        { "connections": 27, "duration": "40s" }
+      ],
+      "rampSeconds": 5,
+      "creators": 1,
+      "createIntervalSeconds": 2,
+      "reconnectJitterSeconds": 2
+    },
+    "P5": {
+      "connections": 27,
+      "duration": "2m30s",
+      "rampSeconds": 5,
+      "creators": 3,
+      "createIntervalSeconds": 3,
+      "reconnectJitterSeconds": 3
+    },
+    "C1": {
+      "connections": 27,
+      "duration": "2m",
+      "rampSeconds": 5,
+      "creators": 3,
+      "createIntervalSeconds": 5,
+      "schedulesPerBatch": 3,
+      "reconnectJitterSeconds": 3,
+      "vote": {
+        "capacity": 5,
+        "roundSeconds": 15,
+        "waitSeconds": 6,
+        "firstRoundDelaySeconds": 15,
+        "steps": [{ "schedules": 1, "rounds": 2 }]
+      }
+    }
   }
 }
