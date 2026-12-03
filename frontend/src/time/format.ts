@@ -120,6 +120,11 @@ export function formatTimeRange(start: DateInput, end: DateInput, now: Date = ne
   return `${clock(from)} ~ ${clock(to, !samePeriod)}`;
 }
 
+/** 일정의 날짜: 11월 28일 (토). 올해가 아니면 앞에 연도 */
+export function formatScheduleDate(value: DateInput, now: Date = new Date()): string {
+  return dateWithWeekday(seoulParts(value), seoulParts(now));
+}
+
 /** 날짜 타일에 쓰는 한국 시간의 월, 일, 요일 */
 export function seoulDate(value: DateInput): { month: number; day: number; weekday: string } {
   const at = seoulParts(value);
