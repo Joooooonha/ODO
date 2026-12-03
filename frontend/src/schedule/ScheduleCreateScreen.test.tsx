@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openApp, refreshOk } from '../test/openApp';
 import { performanceServer } from '../test/performanceApi';
@@ -436,6 +436,28 @@ describe('서버가 거절하면', () => {
     const bar = screen.getByTestId('bottom-action');
     expect(await within(bar).findByRole('alert')).toHaveTextContent('이 일을 할 권한이 없어요');
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('자유 연습');
+  });
+
+  it('403을 받은 사이 팀장이 바뀌어도 화면과 입력은 그대로 남는다', async () => {
+    await openCreate({ createResponse: reject('NOT_TEAM_LEADER', 403) });
+    // 그 사이 팀장이 바뀌어, 팀 정보를 다시 읽으면 팀원으로 돌아온다
+    server.use(
+      http.get('/api/teams/7', () =>
+        HttpResponse.json({ id: 7, name: '블랙홀', description: null, leaderName: '김서연', myRole: 'MEMBER' }),
+      ),
+    );
+    fillMinimum();
+    submit();
+    const bar = screen.getByTestId('bottom-action');
+    expect(await within(bar).findByRole('alert')).toHaveTextContent('이 일을 할 권한이 없어요');
+    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('자유 연습');
+    // 팀 정보가 다시 읽혀도(읽는다면) 화면이 바뀔 시간을 준다
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(screen.getByRole('button', { name: /일정 만들기|저장/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /팀장만/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '제목' })).toBeInTheDocument();
   });
 
   it('그 밖의 오류(503)는 버튼 위에 공통 문구를 보여 주고, 입력은 그대로다', async () => {

@@ -128,11 +128,9 @@ function EditForm({ teamId, schedule }: { teamId: number; schedule: ScheduleDeta
       showToast('저장했어요');
     } catch (error) {
       const result = applyScheduleError(form.setError as never, error);
-      if (result.kind === 'message') {
-        if (result.code === 'NOT_TEAM_LEADER')
-          void queryClient.invalidateQueries({ queryKey: teamQuery(teamId).queryKey });
-        // 마감이 지났거나 끝난 일정이면 화면의 상태가 달라졌으니 다시 읽는다
-        else void queryClient.invalidateQueries({ queryKey: scheduleKey(schedule.id) });
+      // 마감이 지났거나 끝난 일정이면 화면의 상태가 달라졌으니 다시 읽는다. 권한 없음(403)은 입력을 지키려고 다시 읽지 않는다
+      if (result.kind === 'message' && result.code !== 'NOT_TEAM_LEADER') {
+        void queryClient.invalidateQueries({ queryKey: scheduleKey(schedule.id) });
       }
       if (result.kind !== 'field') setFailure(result);
     }

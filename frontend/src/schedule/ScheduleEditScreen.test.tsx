@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { HttpResponse } from 'msw';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openApp, refreshOk } from '../test/openApp';
 import { performanceServer } from '../test/performanceApi';
@@ -219,6 +219,16 @@ describe('화면에서 확인(바꾼 값만)', () => {
     expect(write.updated).toHaveLength(0);
   });
 
+  it('마감은 그대로 두고 시작만 마감보다 앞으로 옮기면 마감 칸에 "지금 이후, 시작 전까지로 골라 주세요"이다', async () => {
+    const { write } = await openEdit();
+    // 마감은 11월 27일 오후 7:00. 시작을 같은 날 오후 5:00으로 옮긴다
+    type('날짜', '2026-11-27');
+    pickTime('시작', '17', '00');
+    save();
+    expect(await screen.findByText('지금 이후, 시작 전까지로 골라 주세요')).toBeInTheDocument();
+    expect(write.updated).toHaveLength(0);
+  });
+
   it('마감을 건드린 적이 없으면 시작을 바꿔도 마감을 다시 계산하지 않는다', async () => {
     await openEdit();
     pickTime('시작', '21', '00');
@@ -283,6 +293,28 @@ describe('서버가 거절하면', () => {
     const bar = screen.getByTestId('bottom-action');
     expect(await within(bar).findByRole('alert')).toHaveTextContent('이 일을 할 권한이 없어요');
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('주말 연습');
+  });
+
+  it('403을 받은 사이 팀장이 바뀌어도 화면과 입력은 그대로 남는다', async () => {
+    await openEdit({}, { updateResponse: reject('NOT_TEAM_LEADER', 403) });
+    // 그 사이 팀장이 바뀌어, 팀 정보를 다시 읽으면 팀원으로 돌아온다
+    server.use(
+      http.get('/api/teams/7', () =>
+        HttpResponse.json({ id: 7, name: '블랙홀', description: null, leaderName: '김서연', myRole: 'MEMBER' }),
+      ),
+    );
+    type('제목', '주말 연습');
+    save();
+    const bar = screen.getByTestId('bottom-action');
+    expect(await within(bar).findByRole('alert')).toHaveTextContent('이 일을 할 권한이 없어요');
+    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('주말 연습');
+    // 팀 정보가 다시 읽혀도(읽는다면) 화면이 바뀔 시간을 준다
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(screen.getByRole('button', { name: /일정 만들기|저장/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /팀장만/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '제목' })).toBeInTheDocument();
   });
 
   it('그 밖의 오류(503)는 버튼 위에 공통 문구를 보여 주고 입력은 그대로다', async () => {

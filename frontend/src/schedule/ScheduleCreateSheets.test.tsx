@@ -158,6 +158,20 @@ describe('새 연습실 등록(시트 안)', () => {
     expect(placeButton()).toHaveTextContent('홍대 C룸');
   });
 
+  it('바깥 폼을 채워 둔 채 시트에서 연습실을 등록해도 일정은 만들어지지 않는다', async () => {
+    const { write } = await openCreate();
+    fireEvent.change(screen.getByRole('textbox', { name: '제목' }), { target: { value: '자유 연습' } });
+    pickStart();
+    fireEvent.click(placeButton());
+    const sheet = await screen.findByRole('dialog', { name: '장소 고르기' });
+    fireEvent.click(await within(sheet).findByRole('button', { name: '새 연습실 등록' }));
+    typeIn(await screen.findByRole('dialog', { name: '새 연습실 등록' }), '이름', '홍대 C룸');
+    fireEvent.click(within(sheet).getByRole('button', { name: '등록' }));
+    await waitFor(() => expect(write.roomBodies).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(write.created).toHaveLength(0);
+  });
+
   it('모든 칸을 쓰면 대관비는 숫자로 보낸다', async () => {
     const { sheet, write } = await openRegister();
     typeIn(sheet, '이름', '홍대 C룸');

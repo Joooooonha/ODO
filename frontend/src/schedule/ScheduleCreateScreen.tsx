@@ -91,9 +91,6 @@ function CreateForm({ teamId }: { teamId: number }) {
       showToast('일정을 만들었어요');
     } catch (error) {
       const result = applyScheduleError(form.setError as never, error);
-      if (result.kind === 'message' && result.code === 'NOT_TEAM_LEADER') {
-        void queryClient.invalidateQueries({ queryKey: teamQuery(teamId).queryKey });
-      }
       if (result.kind !== 'field') setFailure(result);
     }
   }
