@@ -53,13 +53,14 @@ install_k3s() {
   # --kubelet-arg system-reserved, eviction-hard: k3s 서버와 containerd(약 800MiB)는 파드 요청량에 잡히지 않는다.
   #   그 일부를 예약하고, 남은 메모리가 200Mi 밑이면 kubelet이 파드를 먼저 내려 노드 전체가 멈추지 않게 한다
   #   (2026-12-02 장애, 14_Infra_spec.md "노드 메모리 실측과 앱 자원값").
+  #   eviction-hard는 기본값을 통째로 바꾸므로 디스크 기준(기본 5%)도 함께 적는다(PR #40 리뷰).
   curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL="${K3S_CHANNEL}" sh -s - server \
     --secrets-encryption \
     --tls-san "${ts_ip}" \
     --disable servicelb \
     --write-kubeconfig-mode 600 \
     --kubelet-arg "system-reserved=memory=300Mi" \
-    --kubelet-arg "eviction-hard=memory.available<200Mi"
+    --kubelet-arg "eviction-hard=memory.available<200Mi,nodefs.available<5%,imagefs.available<5%"
   wait_secrets_encryption
   echo "k3s $(k3s --version | head -1) 설치 완료. 노드를 추가할 때 이 버전을 K3S_VERSION으로 쓴다."
 }

@@ -102,13 +102,13 @@ k3s 서버와 containerd(약 800MiB)는 파드 요청량에 잡히지 않는다.
 sudo tee /etc/rancher/k3s/config.yaml > /dev/null <<'EOF'
 kubelet-arg:
   - "system-reserved=memory=300Mi"
-  - "eviction-hard=memory.available<200Mi"
+  - "eviction-hard=memory.available<200Mi,nodefs.available<5%,imagefs.available<5%"
 EOF
 sudo systemctl restart k3s
 sudo kubectl describe node | grep -A6 Allocatable
 ```
 
-Allocatable의 memory가 약 1,330Mi(1,834 − 300 − 200)이면 적용된 것이다. 예약을 k3s 실제 몫만큼 크게 잡으면 앱(요청량 640Mi)을 놓을 자리가 없어진다.
+Allocatable의 memory가 약 1,330Mi(1,834 − 300 − 200)이면 적용된 것이다. `eviction-hard`는 기본값(디스크 여유 5%)에 더해지지 않고 통째로 바뀌므로 디스크 기준을 함께 적는다. 빠뜨리면 디스크가 차도 kubelet이 파드를 내리지 않는다. 세 기준이 다 들어갔는지는 `sudo kubectl get --raw /api/v1/nodes/$(hostname)/proxy/configz | grep -o '"evictionHard":{[^}]*}'`로 본다. 예약을 k3s 실제 몫만큼 크게 잡으면 앱(요청량 640Mi)을 놓을 자리가 없어진다.
 
 ## 여러 서버의 정합성 확인
 
