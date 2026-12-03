@@ -94,6 +94,22 @@ GitHub Actions의 `deploy` 워크플로를 수동 실행하고, 되돌릴 커밋
 
 `deploy/k8s/cluster/`를 바꾼 PR이 머지되면 운영자가 노드에서 `sudo kubectl apply -k deploy/k8s/cluster`로 적용한다. CI는 `app/`만 적용한다.
 
+## 노드의 kubelet 메모리 설정
+
+k3s 서버와 containerd(약 800MiB)는 파드 요청량에 잡히지 않는다. 그래서 kubelet에 시스템 몫 일부를 예약하고, 남은 메모리가 200Mi 밑이면 파드를 먼저 내리게 한다. 새 노드는 `install-server.sh`가 넣는다. 이미 설치된 노드는 아래처럼 설정 파일에 넣고 k3s를 재시작한다. 재시작하는 동안 사이트가 1~2분 멈춘다.
+
+```bash
+sudo tee /etc/rancher/k3s/config.yaml > /dev/null <<'EOF'
+kubelet-arg:
+  - "system-reserved=memory=300Mi"
+  - "eviction-hard=memory.available<200Mi"
+EOF
+sudo systemctl restart k3s
+sudo kubectl describe node | grep -A6 Allocatable
+```
+
+Allocatable의 memory가 약 1,330Mi(1,834 − 300 − 200)이면 적용된 것이다. 예약을 k3s 실제 몫만큼 크게 잡으면 앱(요청량 640Mi)을 놓을 자리가 없어진다.
+
 ## 여러 서버의 정합성 확인
 
 같은 노드에 앱 파드 2개를 잠시 띄우는 절차는 `14_Infra_spec.md`의 "정합성 확인 절차"에 있다. 그동안 `deploy` 워크플로를 Disable해 둔다. 힙을 낮추지 않고 2개를 띄우면 노드가 멈춘다.

@@ -38,18 +38,19 @@ spec:
             - secretRef:
                 name: odo-api-secrets
           env:
-            # 힙을 메모리 상한의 55%(약 420MB)로 둬 JVM 전체가 약 600MB를 넘지 않게 한다(이미지 기본값은 75%).
-            # 앱 1개에서 실측한 java는 약 430MB, 노드에 약 370MB가 남는다(14_Infra_spec.md "노드 메모리 실측").
+            # 힙을 메모리 상한의 60%(약 384MiB)로 둔다(이미지 기본값 75%를 덮는다). 나머지 약 256MiB는
+            # 메타스페이스, 코드 캐시, 스레드 스택, 직접 버퍼 몫이다(14_Infra_spec.md "노드 메모리 실측과 앱 자원값").
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:MaxRAMPercentage=55 -XX:+ExitOnOutOfMemoryError"
+              value: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError"
           resources:
-            # 파드 하나가 노드를 거의 다 쓴다. CPU는 상한 없이 2 vCPU를 모두 쓰고(몰리는 시간은 CPU 버스트로 받는다),
-            # 메모리 상한 768Mi는 k3s와 시스템 파드가 쓰고 남는 약 800MB에 맞춘다.
+            # CPU는 상한 없이 2 vCPU를 모두 쓴다(몰리는 시간은 CPU 버스트로 받는다).
+            # 메모리 상한 640Mi는 k3s와 시스템 파드가 쓰고 남는 약 800MiB보다 약 160MiB 작게 둔다.
+            # 넘칠 때 노드 전체가 아니라 이 컨테이너만 죽고 다시 뜨게 하려는 것이다(PR #40 리뷰).
             requests:
               cpu: 1000m
               memory: 640Mi
             limits:
-              memory: 768Mi
+              memory: 640Mi
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
