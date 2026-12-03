@@ -15,6 +15,7 @@ import { WelcomeScreen } from '../account/WelcomeScreen';
 import { createQueryClient } from '../api/queryClient';
 import { loginHref, sanitizeRedirect } from '../auth/redirect';
 import { onSessionEnd, startSession, useSession } from '../auth/session';
+import { NotificationScreen } from '../notification/NotificationScreen';
 import { NotFound } from '../screens/NotFound';
 import { Placeholder } from '../screens/Placeholder';
 import { myTeamsQuery, resolveTeamId } from '../team/currentTeam';
@@ -101,7 +102,8 @@ const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', ...s
 const notificationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/notifications',
-  ...screen('notifications', '알림', 'gray'),
+  component: NotificationScreen,
+  staticData: { background: 'gray' },
 });
 const noTeamRoute = createRoute({
   getParentRoute: () => rootRoute,

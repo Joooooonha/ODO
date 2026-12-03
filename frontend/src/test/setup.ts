@@ -13,10 +13,39 @@ process.env.TZ = 'America/Los_Angeles';
 window.scrollTo = () => {};
 
 // 흉내 내지 않은 API를 부르면 테스트를 실패시킨다
-beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+let restoreFetch = () => {};
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+  restoreFetch = countFetches();
+});
 
-afterEach(() => {
+// 처리 중인 fetch를 센다. 화면을 정리하는 순간 막 출발한 요청이 다음 테스트의 처리기에 도착하지 않게 하려는 것이다.
+// MSW가 요청을 알아채기 전에도 센다(fetch를 부르는 즉시 올라간다). 응답이 오면(긴 연결은 응답 머리가 오면) 내려간다
+let inFlight = 0;
+
+function countFetches() {
+  const mswFetch = globalThis.fetch;
+  globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+    inFlight += 1;
+    try {
+      return await mswFetch(...args);
+    } finally {
+      inFlight -= 1;
+    }
+  }) as typeof fetch;
+  return () => {
+    globalThis.fetch = mswFetch;
+  };
+}
+
+async function settleRequests(timeoutMs = 1_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (inFlight > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
+}
+
+afterEach(async () => {
   cleanup();
+  await settleRequests();
   server.resetHandlers();
   resetSession();
   localStorage.clear();
@@ -24,4 +53,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-afterAll(() => server.close());
+afterAll(() => {
+  restoreFetch();
+  server.close();
+});
