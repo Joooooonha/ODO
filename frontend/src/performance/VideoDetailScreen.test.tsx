@@ -187,6 +187,8 @@ describe('기록', () => {
   });
 });
 
+const MESSAGE = '이 브라우저에서 재생할 수 없는 영상이에요';
+
 describe('재생 주소와 재생 오류', () => {
   it('재생이 멈췄는데 주소가 이미 만료됐으면 상세를 다시 불러 주소만 바꾸고, 재생 위치를 이어 간다', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -226,6 +228,7 @@ describe('재생 주소와 재생 오류', () => {
   it('새 주소로도 재생이 오류면 "이 브라우저에서 재생할 수 없는 영상이에요"와 "다시 불러오기"를 보여 준다', async () => {
     const { video, api } = await openDetail();
     act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(api.detailCalls).toBe(2));
     await waitFor(() => expect(video).toHaveAttribute('src', api.playbackUrls[1]));
     act(() => FakeMedia.fail(video, 4));
     expect(await screen.findByText('이 브라우저에서 재생할 수 없는 영상이에요')).toBeInTheDocument();
@@ -234,6 +237,59 @@ describe('재생 주소와 재생 오류', () => {
     expect(screen.getByTestId('video-comments')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
     await waitFor(() => expect(api.detailCalls).toBe(3));
+  });
+
+  it('재생하던 주소가 만료돼 오류가 나면 새 주소를 받아 이어 보고, 이어 재생하다 또 만료돼도 한 번 더 받아 이어 본다', async () => {
+    const { api, video } = await openDetail();
+    act(() => FakeMedia.loadMetadata(video, 125));
+    fireEvent.click(screen.getByRole('button', { name: '재생' }));
+    act(() => FakeMedia.timeUpdate(video, 24));
+    // 첫 번째 만료
+    act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(api.detailCalls).toBe(2));
+    await waitFor(() => expect(video).toHaveAttribute('src', api.playbackUrls[1]));
+    act(() => FakeMedia.loadMetadata(video, 125));
+    expect(FakeMedia.currentTime(video)).toBe(24);
+    expect(FakeMedia.playCount(video)).toBeGreaterThanOrEqual(2);
+    // 새 주소로 재생이 이어졌다가(재생이 시작되면 다시 받을 수 있는 상태가 된다) 한참 뒤 또 만료
+    act(() => FakeMedia.timeUpdate(video, 60));
+    act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(api.detailCalls).toBe(3));
+    await waitFor(() => expect(video).toHaveAttribute('src', api.playbackUrls[2]));
+    act(() => FakeMedia.loadMetadata(video, 125));
+    expect(FakeMedia.currentTime(video)).toBe(60);
+    expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
+  });
+
+  it('같은 주소가 두 번 실패하면 더 받지 않고 안내를 띄운다', async () => {
+    // 서버가 새로 받아도 같은 주소를 돌려주는 경우(상세는 부를 때마다 같은 주소)
+    const same = () =>
+      HttpResponse.json({
+        id: 31,
+        performanceId: 3,
+        songId: 13,
+        songName: 'Supernova',
+        title: 'Supernova 후렴 정면',
+        description: null,
+        uploaderAccountId: 50,
+        uploaderName: '김서연',
+        status: 'READY',
+        uploadedAt: '2026-11-26T10:00:00Z',
+        playCount: 14,
+        mine: false,
+        viewedByMe: false,
+        playback: { url: 'https://r2.example/play/31', expiresAt: '2099-01-01T00:00:00Z' },
+      });
+    const { api, video } = await openDetail({ detailResponses: [same, same, same, same] });
+    act(() => FakeMedia.fail(video, 4));
+    await waitFor(() => expect(api.detailCalls).toBe(2));
+    // 받는 중에 겹친 오류는 받은 결과로 이어 가므로, 같은 주소로 다시 실패한 오류가 처리돼 안내가 뜰 때까지 알린다
+    await waitFor(() => {
+      act(() => FakeMedia.fail(video, 4));
+      expect(screen.getByText(MESSAGE)).toBeInTheDocument();
+    });
+    expect(api.detailCalls).toBe(2);
+    expect(video).toHaveAttribute('src', 'https://r2.example/play/31');
   });
 });
 

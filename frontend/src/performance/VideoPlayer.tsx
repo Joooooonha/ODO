@@ -27,6 +27,7 @@ interface VideoPlayerProps {
   onFirstPlay: () => void;
 }
 
+const absoluteUrl = (url: string) => new URL(url, window.location.href).href;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /**
@@ -53,7 +54,9 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
   const playedOnce = useRef(false);
   const playAfterSource = useRef(false);
   const resume = useRef<{ at: number; play: boolean } | null>(null);
-  const refreshedFor = useRef<string | null>(null);
+  // 가장 최근에 영상 요소에 건 주소와, 이미 새로 받아 본 주소(재생이 시작되면 비운다)
+  const latestUrl = useRef(playback.url);
+  const retried = useRef(new Set<string>());
   const refreshing = useRef(false);
   const dragging = useRef(false);
 
@@ -97,7 +100,9 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
         setFailed(true);
         return;
       }
-      refreshedFor.current = next.url;
+      // 새로 받은 주소도 이미 받아 본 것으로 친다(그 주소도 안 되면 더 받지 않고 안내한다)
+      latestUrl.current = next.url;
+      retried.current.add(next.url);
       setFailed(false);
       setSource(next);
     } finally {
@@ -196,9 +201,18 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
   function onError() {
     const video = videoRef.current;
     if (!video) return;
-    // 주소 오류로 멈췄을 수 있어 이 주소로 아직 새로 받은 적이 없으면 한 번은 새로 받아 보던 곳부터 이어 간다.
-    // 기기 시계가 늦어 만료로 보이지 않아도 저장소는 만료로 볼 수 있다. 새로 받고도 오류면 재생할 수 없는 영상이다
-    if (refreshing.current || refreshedFor.current !== source.url) {
+    // 옛 주소의 늦은 오류는 무시한다(새 주소를 받은 뒤에 도착한 것)
+    const failing = video.currentSrc || video.getAttribute('src');
+    if (failing && absoluteUrl(failing) !== absoluteUrl(latestUrl.current)) return;
+    // 받는 중에 겹친 오류는 그 결과로 이어 간다
+    if (refreshing.current) {
+      resume.current = { at: video.currentTime, play: !video.paused || playAfterSource.current };
+      return;
+    }
+    // 주소 오류로 멈췄을 수 있어, 이 주소로 아직 새로 받아 본 적이 없으면 한 번은 새로 받아 보던 곳부터 이어 간다.
+    // 기기 시계로는 만료로 보이지 않아도 저장소는 만료로 볼 수 있다. 같은 주소가 다시 실패하면 재생할 수 없는 영상이다
+    if (!retried.current.has(latestUrl.current)) {
+      retried.current.add(latestUrl.current);
       resume.current = { at: video.currentTime, play: !video.paused || playAfterSource.current };
       void refresh();
       return;
@@ -257,7 +271,10 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
           preload="metadata"
           onClick={onVideoClick}
           onPlay={onPlay}
-          onPlaying={() => setPlaying(true)}
+          onPlaying={() => {
+            setPlaying(true);
+            retried.current.clear();
+          }}
           onPause={() => setPlaying(false)}
           onEnded={() => setPlaying(false)}
           onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
@@ -280,7 +297,7 @@ export function VideoPlayer({ playback, fallback, more, onRefresh, onFirstPlay }
                 variant="secondary"
                 onClick={async () => {
                   setFailed(false);
-                  refreshedFor.current = null;
+                  retried.current.clear();
                   setReloadKey((key) => key + 1);
                   await refresh();
                 }}
