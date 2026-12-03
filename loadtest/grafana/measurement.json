@@ -2105,8 +2105,8 @@
             "type": "prometheus",
             "uid": "${prom}"
           },
-          "expr": "sum(increase(k6_odo_login_failures_total{role=~\"$role\", point=~\"$point\"}[$__rate_interval]))",
-          "legendFormat": "로그인 실패 (연결 전 갱신, 단계 태그 없음)",
+          "expr": "sum(increase(k6_odo_login_failures_total{role=~\"$role\", point=~\"$point\", scenario=~\"connections_.*\"}[$__rate_interval]))",
+          "legendFormat": "로그인 실패 (연결 시나리오만, 단계 태그 없음)",
           "refId": "C",
           "interval": "2m"
         }
