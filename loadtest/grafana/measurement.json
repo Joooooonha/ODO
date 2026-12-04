@@ -1100,7 +1100,9 @@
           "statistic": "Average",
           "period": "60",
           "matchExact": false,
-          "label": "CPUUtilization"
+          "label": "CPUUtilization",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1141,7 +1143,9 @@
           "statistic": "Maximum",
           "period": "60",
           "matchExact": false,
-          "label": "DatabaseConnections"
+          "label": "DatabaseConnections",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1182,7 +1186,9 @@
           "statistic": "Average",
           "period": "60",
           "matchExact": false,
-          "label": "ReadLatency"
+          "label": "ReadLatency",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         },
         {
           "datasource": {
@@ -1200,7 +1206,9 @@
           "statistic": "Average",
           "period": "60",
           "matchExact": false,
-          "label": "WriteLatency"
+          "label": "WriteLatency",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1241,7 +1249,9 @@
           "statistic": "Minimum",
           "period": "60",
           "matchExact": false,
-          "label": "FreeableMemory"
+          "label": "FreeableMemory",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1295,7 +1305,9 @@
           "statistic": "Minimum",
           "period": "60",
           "matchExact": false,
-          "label": "CPUCreditBalance"
+          "label": "CPUCreditBalance",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         },
         {
           "datasource": {
@@ -1313,7 +1325,9 @@
           "statistic": "Maximum",
           "period": "60",
           "matchExact": false,
-          "label": "CPUSurplusCreditBalance"
+          "label": "CPUSurplusCreditBalance",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1354,7 +1368,9 @@
           "statistic": "Minimum",
           "period": "60",
           "matchExact": false,
-          "label": "CPUCreditBalance"
+          "label": "CPUCreditBalance",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         },
         {
           "datasource": {
@@ -1372,7 +1388,9 @@
           "statistic": "Maximum",
           "period": "60",
           "matchExact": false,
-          "label": "CPUSurplusCreditBalance"
+          "label": "CPUSurplusCreditBalance",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
@@ -1413,7 +1431,9 @@
           "statistic": "Average",
           "period": "60",
           "matchExact": false,
-          "label": "CPUUtilization"
+          "label": "CPUUtilization",
+          "metricQueryType": 0,
+          "metricEditorMode": 0
         }
       ]
     },
