@@ -171,10 +171,14 @@ function assigned() {
 	return mine;
 }
 
+/** 처음 하는 일이 한꺼번에 몰리지 않게, 준비 구간 안에 끝나도록 앞 70%에 흩뜨린다. */
+function spreadOverPrep() {
+	sleep(Math.random() * prepSeconds * 0.7);
+}
+
 /** 준비: 시작을 흩뜨린 뒤 맡은 계정으로 첫 로그인을 한다. */
 export function prepare() {
-	// 준비 구간 안에 끝나도록 앞 70%에 흩뜨린다
-	sleep(Math.random() * prepSeconds * 0.7);
+	spreadOverPrep();
 	assigned().sessions.forEach((session) => ensureLoggedIn(session));
 }
 
@@ -203,6 +207,8 @@ export function manage() {
 }
 
 export function stream() {
+	// 첫 로그인과 연결만 흩뜨린다. 다시 붙을 때는 기다리지 않는다
+	if (exec.vu.iterationInScenario === 0) spreadOverPrep();
 	const state = assigned();
 	holdConnection(state.sessions[0], state);
 	if (exec.scenario.progress < 1) sleep(0.5);
