@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 서버 노드(EC2, Ubuntu 24.04 ARM)를 준비한다. 운영자가 EC2에서 sudo로 실행한다.
-#   1단계: sudo ./install-server.sh prepare   → chrony, Tailscale 설치
+#   1단계: sudo ./install-server.sh prepare   → chrony, 스왑 1GB, Tailscale 설치
 #   (운영자가 sudo tailscale up 으로 Tailscale에 로그인)
 #   2단계: sudo ./install-server.sh k3s       → k3s 설치
 # 무엇을 왜 하는지는 14_Infra_spec.md와 deploy/README.md에 있다.
@@ -18,6 +18,7 @@ require_root() {
 
 prepare() {
   "${SCRIPT_DIR}/setup-chrony.sh"
+  "${SCRIPT_DIR}/setup-swap.sh"
   if ! command -v tailscale > /dev/null; then
     curl -fsSL https://tailscale.com/install.sh | sh
   fi

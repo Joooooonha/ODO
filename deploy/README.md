@@ -111,6 +111,20 @@ sudo kubectl describe node | grep -A6 Allocatable
 
 Allocatable의 memory가 약 1,330Mi(1,834 − 300 − 200)이면 적용된 것이다. `eviction-hard`는 기본값(디스크 여유 5%)에 더해지지 않고 통째로 바뀌므로 디스크 기준을 함께 적는다. 빠뜨리면 디스크가 차도 kubelet이 파드를 내리지 않는다. 세 기준이 다 들어갔는지는 `sudo kubectl get --raw /api/v1/nodes/$(hostname)/proxy/configz | grep -o '"evictionHard":{[^}]*}'`로 본다. 예약을 k3s 실제 몫만큼 크게 잡으면 앱(요청량 640Mi)을 놓을 자리가 없어진다.
 
+## 노드의 스왑
+
+2GB 노드는 부하가 걸리면 남은 메모리가 바닥나, 커널이 실행 파일 같은 파일 페이지를 버리고 다시 읽기를 되풀이하다 응답하지 않게 된다(2026-12-04 장애). 스왑 1GB를 두면 잘 쓰지 않는 메모리(k3s 서버 등)를 디스크로 내려 그 여유를 번다. 컨테이너(앱)는 쿠버네티스 기본 동작대로 스왑을 쓰지 않으므로 앱의 메모리 상한과 축출 기준은 그대로다. 새 노드는 `install-server.sh prepare`가 만든다. 이미 설치된 노드는 아래처럼 실행한다. 앱은 다시 뜨지 않는다.
+
+```bash
+sudo ./deploy/node/setup-swap.sh
+```
+
+```bash
+swapon --show; free -m; sudo findmnt --verify; sudo kubectl get nodes
+```
+
+`swapon --show`에 `/swapfile`(1G), `free -m`의 Swap total이 약 1023, `findmnt --verify`에 오류가 없고 노드가 `Ready`면 된다. 디스크 여유가 3GB보다 적으면 만들지 않고 멈춘다. 측정 중에는 `vmstat 5`의 `si`/`so`(스왑 읽기/쓰기)로 스왑을 얼마나 쓰는지 본다. 노드에서 `kubectl`을 반복해 부르는 감시는 메모리를 더 쓰므로 하지 않는다.
+
 ## 여러 서버의 정합성 확인
 
 같은 노드에 앱 파드 2개를 잠시 띄우는 절차는 `14_Infra_spec.md`의 "정합성 확인 절차"에 있다. 그동안 `deploy` 워크플로를 Disable해 둔다. 힙을 낮추지 않고 2개를 띄우면 노드가 멈춘다.
