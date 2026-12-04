@@ -1,0 +1,6 @@
+{
+  "_comment": "S0 기준선 설정(13_LoadTest_spec.md의 \"기준선의 대상 팀과 설정\"). 예열 3분 뒤 가상 사용자 1명이 API를 500번씩 부른다. 대상은 팀원 10명인 팀 두 개다. 앱 주소는 BASE_URL 환경 변수로 준다. baseline.js만 돌린다.",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "upload": { "enabled": true, "fileSize": 1024 },
+  "baseline": { "warmup": "3m", "iterations": 500, "teamSize": 10 }
+}
