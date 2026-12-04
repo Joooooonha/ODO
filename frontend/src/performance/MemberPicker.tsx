@@ -51,12 +51,13 @@ export function MemberPicker({ name, label, description }: MemberPickerProps) {
               </span>
               <span className={styles.pickerDirector} data-disabled={row.listed ? undefined : ''}>
                 <Checkbox
+                  id={`${id}-director-${row.accountId}`}
                   label={`${text} 디렉터`}
                   checked={row.director}
                   disabled={!row.listed}
                   onChange={(director) => change(row.accountId, { director })}
                 />
-                디렉터
+                <label htmlFor={`${id}-director-${row.accountId}`}>디렉터</label>
               </span>
             </div>
           );

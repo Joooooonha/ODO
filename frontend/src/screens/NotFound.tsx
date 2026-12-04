@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import styles from './Placeholder.module.css';
+import styles from './NotFound.module.css';
 
 /** 없는 주소, 또는 주소의 팀과 자료의 팀이 다를 때(02_TeamSpace_spec.md "지금 팀") */
 export function NotFound() {

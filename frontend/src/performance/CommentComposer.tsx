@@ -6,6 +6,7 @@ import { formatVideoTime } from '../time/format';
 import { BottomAction } from '../ui/BottomAction';
 import { Button } from '../ui/Button';
 import { FieldError } from '../ui/form/FieldError';
+import { focusKeyboardProxy } from '../ui/keyboardProxy';
 import { Sheet } from '../ui/Sheet';
 import { showToast } from '../ui/toast';
 import { DESKTOP_QUERY, useMediaQuery } from '../ui/useMediaQuery';
@@ -58,6 +59,10 @@ export function CommentComposer({ videoId, clock, player, onSent, ref }: Comment
   const second = useClockSecond(clock);
   const fieldId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  /** 휴대폰에서 시트를 열 때 키보드를 올리려고 둔 임시 입력칸을 치우는 함수 */
+  const releaseProxy = useRef<(() => void) | null>(null);
+  // 화면을 떠나면 임시 입력칸이 남지 않게 치운다
+  useEffect(() => () => releaseProxy.current?.(), []);
 
   const [target, setTarget] = useState<Target>({ kind: 'comment' });
   const [open, setOpen] = useState(false);
@@ -102,7 +107,10 @@ export function CommentComposer({ videoId, clock, player, onSent, ref }: Comment
     reply(thread) {
       clearErrors();
       setTarget({ kind: 'reply', threadId: thread.id, position: thread.positionSeconds });
-      if (!desktop) setOpen(true);
+      if (!desktop) {
+        releaseProxy.current = focusKeyboardProxy();
+        setOpen(true);
+      }
     },
   }));
 
@@ -112,6 +120,7 @@ export function CommentComposer({ videoId, clock, player, onSent, ref }: Comment
   }, [desktop, target]);
 
   function openSheet() {
+    releaseProxy.current = focusKeyboardProxy();
     capture();
     clearErrors();
     setTarget({ kind: 'comment' });
@@ -211,6 +220,8 @@ export function CommentComposer({ videoId, clock, player, onSent, ref }: Comment
         aria-invalid={fieldError ? true : undefined}
         aria-describedby={fieldError ? `${fieldId}-error` : undefined}
         onFocus={() => {
+          releaseProxy.current?.();
+          releaseProxy.current = null;
           // PC: 새 코멘트를 쓰려고 입력칸에 들어오면 영상을 멈추고 그 시점을 잡는다
           if (desktop && target.kind === 'comment') capture();
         }}
@@ -253,7 +264,13 @@ export function CommentComposer({ videoId, clock, player, onSent, ref }: Comment
           에 코멘트
         </Button>
       </BottomAction>
-      <Sheet open={open} onOpenChange={setOpen} title={label} footer={<div className={styles.send}>{sendArea}</div>}>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title={label}
+        initialFocus={textarea}
+        footer={<div className={styles.send}>{sendArea}</div>}
+      >
         {fields}
       </Sheet>
     </>

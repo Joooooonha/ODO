@@ -1,7 +1,6 @@
 /* 높이 44px, 탭 줄 아래 1px 선. 선택된 탭은 굵게, 아래 2px 선. 로즈 레드는 쓰지 않는다 */
 .bar {
   display: flex;
-  gap: var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -11,7 +10,10 @@
   min-height: 44px;
   /* 선택 표시 선이 탭 줄 아래 1px 선 위에 겹치게 내린다(간격이 아니라 선 두께) */
   margin: 0 0 calc(-1px);
-  padding: 0;
+  /* 누르는 너비도 44px 이상(DESIGN.md 6번 "화면 안 탭"). 글자가 짧으면 안쪽 여백으로 채운다 */
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 var(--space-3);
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -21,6 +23,11 @@
   font-weight: var(--text-body-weight);
   text-decoration: none;
   cursor: pointer;
+}
+
+/* 첫 탭의 글자가 화면의 왼쪽 여백 선에 맞게 안쪽 여백만큼 당긴다 */
+.tab:first-child {
+  margin-inline-start: calc(var(--space-3) * -1);
 }
 
 .tab[data-selected],

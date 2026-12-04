@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { apiError } from './apiError';
 import { server } from './server';
 
 // 알림 API 흉내(11_Notification_spec.md API 명세). 실시간 연결은 열어 둔 채 테스트가 이벤트를 밀어 넣는다
@@ -103,7 +104,7 @@ export function notificationServer(options: NotificationServerOptions = {}) {
     http.get('/api/notifications/stream', ({ request }) => {
       state.streamAttempts += 1;
       const status = statuses.shift() ?? 200;
-      if (status !== 200) return HttpResponse.json({ code: 'X' }, { status });
+      if (status !== 200) return apiError('X', status);
       const attempt: StreamAttempt = {
         lastEventId: request.headers.get('Last-Event-ID'),
         authorization: request.headers.get('Authorization'),

@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowLeft, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { IconButton } from './IconButton';
 import styles from './Sheet.module.css';
 import { useOpener } from './useOpener';
@@ -19,6 +19,8 @@ interface SheetProps {
   onOpenChangeComplete?: (open: boolean) => void;
   /** 닫으면 포커스를 연 요소로 돌려놓을지. 연 쪽이 직접 포커스를 옮길 때(더 보기 메뉴)만 끈다 */
   returnFocus?: boolean;
+  /** 열면 포커스를 둘 요소(예: 입력칸). 없으면 Base UI가 첫 요소(닫기 버튼)에 둔다 */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -34,13 +36,14 @@ export function Sheet({
   onBack,
   onOpenChangeComplete,
   returnFocus = true,
+  initialFocus,
 }: SheetProps) {
   const opener = useOpener(open);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)} onOpenChangeComplete={onOpenChangeComplete}>
       <Dialog.Portal>
         <Dialog.Backdrop data-testid="overlay-backdrop" className={styles.backdrop} />
-        <Dialog.Popup className={styles.sheet} finalFocus={returnFocus ? opener : false}>
+        <Dialog.Popup className={styles.sheet} initialFocus={initialFocus} finalFocus={returnFocus ? opener : false}>
           <div data-testid="sheet-handle" aria-hidden="true" className={styles.handle} />
           <div className={styles.header}>
             {onBack && <IconButton label="뒤로" icon={ArrowLeft} onClick={onBack} />}
