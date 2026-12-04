@@ -1,0 +1,66 @@
+{
+  "_comment": "지점별 측정 P3, P1, P6(13_LoadTest_spec.md의 \"밤 측정\"). 지점 하나씩 points.js를 돌린다. windows는 analyze.py --point가 쓰는 구간이고 첫 요청부터의 시간이다. 앱 주소는 BASE_URL 환경 변수로 준다.",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "upload": { "enabled": false },
+  "points": {
+    "bigTeamSize": 200,
+    "P3": {
+      "sizes": [10, 15, 200],
+      "schedulesPerBatch": 5,
+      "vus": 10,
+      "stages": [
+        { "duration": "30s", "target": 60 },
+        { "duration": "1m", "target": 60 },
+        { "duration": "30s", "target": 120 },
+        { "duration": "1m", "target": 120 },
+        { "duration": "30s", "target": 240 },
+        { "duration": "1m", "target": 240 }
+      ],
+      "windows": [
+        { "name": "10명 초당 일정 5개", "rule": "record", "from": "30s", "to": "1m30s" },
+        { "name": "10명 초당 일정 10개", "rule": "record", "from": "2m", "to": "3m" },
+        { "name": "10명 초당 일정 20개", "rule": "record", "from": "3m30s", "to": "4m30s" },
+        { "name": "10명 전체", "rule": "record", "from": "0s", "to": "4m55s" },
+        { "name": "15명 초당 일정 5개", "rule": "record", "from": "5m30s", "to": "6m30s" },
+        { "name": "15명 초당 일정 10개", "rule": "record", "from": "7m", "to": "8m" },
+        { "name": "15명 초당 일정 20개", "rule": "record", "from": "8m30s", "to": "9m30s" },
+        { "name": "15명 전체", "rule": "record", "from": "5m", "to": "9m55s" },
+        { "name": "200명 초당 일정 5개", "rule": "record", "from": "10m30s", "to": "11m30s" },
+        { "name": "200명 초당 일정 10개", "rule": "record", "from": "12m", "to": "13m" },
+        { "name": "200명 초당 일정 20개", "rule": "record", "from": "13m30s", "to": "14m30s" },
+        { "name": "200명 전체", "rule": "record", "from": "10m", "to": "14m55s" }
+      ]
+    },
+    "P1": {
+      "intervalSeconds": 10,
+      "steps": [
+        { "n": 10, "duration": "3m" },
+        { "n": 15, "duration": "3m" },
+        { "n": 50, "duration": "3m" },
+        { "n": 200, "duration": "3m" }
+      ],
+      "windows": [
+        { "name": "N=10", "rule": "record", "from": "10s", "to": "2m55s" },
+        { "name": "N=15", "rule": "record", "from": "3m15s", "to": "5m55s" },
+        { "name": "N=50", "rule": "record", "from": "6m20s", "to": "8m55s" },
+        { "name": "N=200", "rule": "record", "from": "9m30s", "to": "12m20s" }
+      ]
+    },
+    "P6": {
+      "capacity": 5,
+      "roundSeconds": 60,
+      "waitSeconds": 20,
+      "firstRoundDelaySeconds": 60,
+      "steps": [
+        { "schedules": 1, "rounds": 5 },
+        { "schedules": 10, "rounds": 3 },
+        { "schedules": 50, "rounds": 2 }
+      ],
+      "windows": [
+        { "name": "동시 일정 1개", "rule": "record", "from": "50s", "to": "5m50s" },
+        { "name": "동시 일정 10개", "rule": "record", "from": "5m55s", "to": "8m50s" },
+        { "name": "동시 일정 50개", "rule": "record", "from": "8m55s", "to": "12m" }
+      ]
+    }
+  }
+}

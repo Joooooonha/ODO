@@ -1,0 +1,58 @@
+{
+  "_comment": "혼합 부하의 계단식 한계 측정(13_LoadTest_spec.md의 \"밤 측정\"). 초당 100에서 1300까지 5분마다 100씩 올리고 무너지면 손으로 멈춘다. 앱 주소는 BASE_URL 환경 변수로 준다. mixed.js를 run.sh로 돌린다.",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "thinkSeconds": [1, 5],
+  "upload": { "enabled": true, "fileSize": 1024 },
+  "prep": { "duration": "3m" },
+  "flows": {
+    "requestsPerSecond": [
+      { "duration": "30s", "target": 100 },
+      { "duration": "4m30s", "target": 100 },
+      { "duration": "30s", "target": 200 },
+      { "duration": "4m30s", "target": 200 },
+      { "duration": "30s", "target": 300 },
+      { "duration": "4m30s", "target": 300 },
+      { "duration": "30s", "target": 400 },
+      { "duration": "4m30s", "target": 400 },
+      { "duration": "30s", "target": 500 },
+      { "duration": "4m30s", "target": 500 },
+      { "duration": "30s", "target": 600 },
+      { "duration": "4m30s", "target": 600 },
+      { "duration": "30s", "target": 700 },
+      { "duration": "4m30s", "target": 700 },
+      { "duration": "30s", "target": 800 },
+      { "duration": "4m30s", "target": 800 },
+      { "duration": "30s", "target": 900 },
+      { "duration": "4m30s", "target": 900 },
+      { "duration": "30s", "target": 1000 },
+      { "duration": "4m30s", "target": 1000 },
+      { "duration": "30s", "target": 1100 },
+      { "duration": "4m30s", "target": 1100 },
+      { "duration": "30s", "target": 1200 },
+      { "duration": "4m30s", "target": 1200 },
+      { "duration": "30s", "target": 1300 },
+      { "duration": "4m30s", "target": 1300 }
+    ],
+    "weeklyCounts": { "groupPractice": 2, "individualPractice": 1.5, "check": 14, "vote": 2 }
+  },
+  "vus": { "individual": 3200, "group": 180 },
+  "manager": { "vus": 50, "flowsPerMinute": 30 },
+  "stream": { "connections": 500 },
+  "analysis": {
+    "windows": [
+      { "name": "초당100", "rule": "limit", "from": "2m", "to": "5m" },
+      { "name": "초당200", "rule": "limit", "from": "7m", "to": "10m" },
+      { "name": "초당300", "rule": "limit", "from": "12m", "to": "15m" },
+      { "name": "초당400", "rule": "limit", "from": "17m", "to": "20m" },
+      { "name": "초당500", "rule": "limit", "from": "22m", "to": "25m" },
+      { "name": "초당600", "rule": "limit", "from": "27m", "to": "30m" },
+      { "name": "초당700", "rule": "limit", "from": "32m", "to": "35m" },
+      { "name": "초당800", "rule": "limit", "from": "37m", "to": "40m" },
+      { "name": "초당900", "rule": "limit", "from": "42m", "to": "45m" },
+      { "name": "초당1000", "rule": "limit", "from": "47m", "to": "50m" },
+      { "name": "초당1100", "rule": "limit", "from": "52m", "to": "55m" },
+      { "name": "초당1200", "rule": "limit", "from": "57m", "to": "60m" },
+      { "name": "초당1300", "rule": "limit", "from": "62m", "to": "65m" }
+    ]
+  }
+}

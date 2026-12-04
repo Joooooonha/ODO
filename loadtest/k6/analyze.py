@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """k6 요청별 기록(CSV)으로 판정 기준을 계산한다. InternalDocs/Spec/13_LoadTest_spec.md의 "판정 기준"과 "분석 스크립트".
 
-실행: python3 analyze.py <OUT_DIR> [--config <설정 파일>] [--start <부하 시작 시각(초)>] [--baseline]
+실행: python3 analyze.py <OUT_DIR> [--config <설정 파일>] [--start <부하 시작 시각(초)>] [--baseline | --point <지점>]
 - OUT_DIR에는 run.sh가 남긴 individual, group, manager, stream의 .csv(또는 .csv.gz)가 있다. --baseline이면 baseline만 읽는다.
+- --point면 points만 읽고, 구간은 설정 파일의 points.<지점>.windows를 쓴다(13 spec의 "밤 측정"의 "지점 분석").
 - 구간은 설정 파일의 analysis.windows에 {"name", "rule", "from", "to"}로 적는다. 없으면 준비를 뺀 전체를 판정 없이 계산한다.
 - 끝나는 코드: 0 계산 완료, 1 steady나 peak 구간이 실패 또는 무효, 2 입력 오류.
 """
@@ -46,6 +47,8 @@ GROUPS = {
 }
 # 판정에서 빼고 따로 세는 요청
 EXCLUDED = ("/api/auth/refresh", "storage-upload", "/api/notifications/stream")
+# 지점별 측정에서만 더 뺀다. P6이 정원을 확인하려고 부르며 요청 구성에는 없다
+POINT_EXCLUDED = EXCLUDED + ("/api/schedules/{scheduleId}/participants",)
 COUNTERS = {"dropped_iterations": "dropped", "odo_login_failures": "login_failures", "odo_stream_gaps": "stream_gaps"}
 DELIVERY = "odo_notification_delivery"
 REQUEST = "http_req_duration"  # 요청 하나에 한 줄
@@ -67,7 +70,8 @@ class InputError(Exception):
 class Samples:
     """읽은 값. 본 측정의 요청은 수백만 건이라 시각, 시간, 실패를 배열로 둔다."""
 
-    def __init__(self):
+    def __init__(self, excluded=EXCLUDED):
+        self.excluded = excluded
         self.requests = {}  # (method, name) -> (시각, 응답 시간, 실패)
         self.delivery = (array("q"), array("d"))
         self.counters = {field: [] for field in COUNTERS.values()}  # [(시각, 값)]
@@ -112,7 +116,7 @@ def read_file(path, samples, starts_load, only_scenario):
             if metric == REQUEST:
                 name = row[name_at]
                 api = (row[method_at], name)
-                if name not in EXCLUDED and api not in GROUPS:
+                if name not in samples.excluded and api not in GROUPS:
                     raise InputError(f"묶음에 없는 API: {api[0]} {api[1]} ({path.name})")
                 status = int(row[status_at] or 0)
                 samples.add_request(api, timestamp, value, status == 0 or status >= 400)
@@ -125,12 +129,12 @@ def read_file(path, samples, starts_load, only_scenario):
                 samples.counters[COUNTERS[metric]].append((timestamp, value))
 
 
-def read(out_dir, baseline):
-    samples = Samples()
-    roles = ("baseline",) if baseline else ROLES
+def read(out_dir, baseline, point=False):
+    samples = Samples(POINT_EXCLUDED if point else EXCLUDED)
+    roles = ("baseline",) if baseline else ("points",) if point else ROLES
     paths = {role: find_file(out_dir, role) for role in roles}
     for role, path in paths.items():
-        read_file(path, samples, baseline or role in LOAD_ROLES, "baseline" if baseline else None)
+        read_file(path, samples, baseline or point or role in LOAD_ROLES, "baseline" if baseline else None)
     return samples
 
 
@@ -271,7 +275,7 @@ def summarize(samples, start, name, rule, offset_from, offset_to):
                     successes.append(value)
         if not count:
             continue
-        if api[1] in EXCLUDED:
+        if api[1] in samples.excluded:
             entry = excluded.setdefault(api[1], {"count": 0, "failures": 0})
             entry["count"] += count
             entry["failures"] += failures
@@ -312,9 +316,9 @@ def passed_throughput(windows):
     return last
 
 
-def analyze(out_dir, windows=None, start=None, baseline=False):
+def analyze(out_dir, windows=None, start=None, baseline=False, point=None):
     parsed = parse_windows(windows) if windows else None
-    samples = read(Path(out_dir), baseline)
+    samples = read(Path(out_dir), baseline, point is not None)
     if start is None:
         start = samples.load_start
     if start is None:
@@ -323,12 +327,17 @@ def analyze(out_dir, windows=None, start=None, baseline=False):
     return {"start": start, "windows": results, "passed_throughput": passed_throughput(results)}
 
 
-def load_windows(config_path):
+def load_windows(config_path, point=None):
     try:
         config = json.loads(Path(config_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise InputError(f"설정 파일을 읽을 수 없다: {error}")
-    return config.get("analysis", {}).get("windows")
+    if point is None:
+        return config.get("analysis", {}).get("windows")
+    windows = config.get("points", {}).get(point, {}).get("windows")
+    if not windows:
+        raise InputError(f"{config_path}에 points.{point}.windows가 없다")
+    return windows
 
 
 VERDICTS = {"pass": "통과", "fail": "실패", "invalid": "무효", "record": "판정 없음"}
@@ -371,10 +380,13 @@ def main(argv=None):
     parser.add_argument("--config", help="analysis.windows가 있는 설정 파일")
     parser.add_argument("--start", type=float, help="부하 시작 시각(초, 유닉스 시각)")
     parser.add_argument("--baseline", action="store_true", help="baseline.csv만 읽는다")
+    parser.add_argument("--point", help="points.csv만 읽고 설정의 points.<지점>.windows를 쓴다")
     args = parser.parse_args(argv)
     try:
-        windows = load_windows(args.config) if args.config else None
-        result = analyze(args.out_dir, windows=windows, start=args.start, baseline=args.baseline)
+        if args.point and (args.baseline or not args.config):
+            raise InputError("--point는 --config와 함께 쓰고 --baseline과 함께 쓰지 않는다")
+        windows = load_windows(args.config, args.point) if args.config else None
+        result = analyze(args.out_dir, windows=windows, start=args.start, baseline=args.baseline, point=args.point)
     except InputError as error:
         print(f"입력 오류: {error}", file=sys.stderr)
         return 2
