@@ -168,6 +168,42 @@ test.describe('휴대폰(375px)', () => {
   });
 });
 
+test.describe('좁은 창(800×600)의 휠과 키보드', () => {
+  test.use({ viewport: { width: 800, height: 600 } });
+
+  test('카드가 열린 동안에는 휠과 방향키로 뒤 화면이 스크롤되지 않고, 닫으면 다시 스크롤된다', async ({ page }) => {
+    await mockTeams(page);
+    await page.goto('/teams/7/schedules');
+    const trigger = page.getByTestId('team-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger).toBeVisible();
+    await page.evaluate(() => (document.body.style.minHeight = '3000px'));
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await trigger.click();
+    const card = page.getByRole('dialog', { name: '팀 바꾸기' });
+    await expectGrownFrom(card, await boxOf(trigger), 360);
+    const box = await boxOf(card);
+    // 어두운 배경과 카드 머리글 위에서 휠을 굴린다
+    for (const [x, y] of [
+      [700, 500],
+      [box.x + 100, box.y + 20],
+    ] as const) {
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, 300);
+    }
+    await page.keyboard.press('ArrowDown');
+    // 스크롤은 한 박자 늦게 일어나므로 기다린 뒤 잰다
+    await page.waitForTimeout(500);
+    expect(await scrollY()).toBe(0);
+    await expect(card.getByText('팀 스페이스')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(scrollY).toBeGreaterThan(0);
+  });
+});
+
 test.describe('PC(1280px)', () => {
   test.use({ viewport: DESKTOP });
 

@@ -51,7 +51,7 @@ export function TeamSwitcher({ teams, teamId, teamName, section, placement, comp
   const [open, setOpen] = useState(false);
   const size = placement === 'top' ? 'top' : compact ? 'compact' : 'large';
   return (
-    // 포커스만 가둔다. 스크롤을 잠그면 스크롤 위치가 바뀐 것으로 읽혀 상자 크기가 달라질 수 있다
+    // 포커스만 가둔다. 라이브러리의 스크롤 잠금은 스크롤 위치가 바뀐 것으로 읽힐 수 있어, 위치를 그대로 두는 CSS 잠금을 쓴다
     <Popover.Root
       open={open}
       // 바깥 누름은 어두운 배경의 click 하나로 닫는다. 라이브러리가 누르는 순간 닫으면 환경에 따라 포커스가 상자로 돌아오지 않는다
