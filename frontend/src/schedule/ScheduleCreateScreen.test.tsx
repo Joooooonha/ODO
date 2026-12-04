@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openApp, refreshOk } from '../test/openApp';
 import { performanceServer } from '../test/performanceApi';
 import { scheduleServer, type ScheduleWriteOptions } from '../test/scheduleApi';
-import { openDial, optionsOf } from '../test/dial';
+import { confirm, openDial, optionsOf } from '../test/dial';
 import {
   durationTrigger,
   field,
@@ -187,6 +187,21 @@ describe('투표 마감의 기본값: 만든 시점부터 24시간 뒤를 10분 
     fireEvent.click(voting());
     pickTime('시작', '19', '00');
     expect(timeOf('투표 마감 시각')).toEqual(['14', '00']);
+  });
+
+  it('마감 시각 시트에서 바꾸지 않고 확인하면 손댄 것이 아니어서, 시작을 바꾸면 다시 계산하고 voteDeadline은 보내지 않는다', async () => {
+    const { write } = await openCreate();
+    type('제목', '자유 연습');
+    pickStart('2026-11-28', '10', '00');
+    fireEvent.click(voting());
+    confirm(
+      openDial(within(screen.getByRole('group', { name: '투표 마감 시각' })).getByRole('button'), '투표 마감 시각'),
+    );
+    pickTime('시작', '19', '00');
+    expect(timeOf('투표 마감 시각')).toEqual(['14', '00']);
+    submit();
+    await waitFor(() => expect(write.created).toHaveLength(1));
+    expect(write.created[0]).toMatchObject({ votingEnabled: true, voteDeadline: null });
   });
 
   it('마감을 손댄 뒤에는 시작이 바뀌어도 그대로 둔다', async () => {

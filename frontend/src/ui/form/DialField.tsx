@@ -75,8 +75,8 @@ export function DialField({
       </div>
       <div className={formStyles.below}>
         <FieldError id={errorId} message={error} />
-        {hint}
       </div>
+      <div className={formStyles.below}>{hint}</div>
       <Sheet
         open={open}
         onOpenChange={change}

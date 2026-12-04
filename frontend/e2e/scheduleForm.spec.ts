@@ -53,8 +53,12 @@ test.describe('휴대폰(375px)', () => {
       const boxes = [];
       for (const name of dial.columns) {
         const column = sheet.getByRole('listbox', { name, exact: true });
-        boxes.push(await boxOf(column));
-        expect((await boxOf(column.getByRole('option', { selected: true }))).height).toBeGreaterThanOrEqual(44);
+        const box = await boxOf(column);
+        boxes.push(box);
+        const selected = await boxOf(column.getByRole('option', { selected: true }));
+        expect(selected.height).toBeGreaterThanOrEqual(44);
+        // 열자마자 고른 행이 열의 한가운데에 있다
+        expect(Math.abs(selected.y + selected.height / 2 - (box.y + box.height / 2))).toBeLessThanOrEqual(1);
       }
       for (let index = 1; index < boxes.length; index += 1) {
         expect(Math.abs(boxes[index]!.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
@@ -101,6 +105,26 @@ test.describe('휴대폰(375px)', () => {
     const field = await boxOf(page.getByRole('button', { name: /^연습 시간/ }));
     const hint = await boxOf(page.getByTestId('end-hint'));
     expect(hint.y).toBeGreaterThanOrEqual(field.y + field.height);
+  });
+
+  test('연습 시간에 오류가 뜨면 끝나는 시각 안내는 오류 아래 줄에, 칸의 왼쪽에 맞춰 있다', async ({ page }) => {
+    await mockForm(page);
+    await page.route('**/api/teams/7/schedules', (route) =>
+      route.fulfill({ status: 400, json: { code: 'INVALID_DURATION', message: '연습 시간 오류' } }),
+    );
+    await page.goto('/teams/7/schedules/new');
+    await page.getByRole('textbox', { name: '제목' }).fill('자유 연습');
+    await page.getByLabel('날짜').fill('2030-01-05');
+    await page.getByRole('button', { name: /^시작/ }).click();
+    await page.getByRole('dialog', { name: '시작' }).getByRole('button', { name: '확인' }).click();
+    await page.getByRole('button', { name: '일정 만들기' }).click();
+    const error = await boxOf(
+      page.getByRole('alert').filter({ hasText: '끝나는 시각이 지금 이후가 되게 골라 주세요' }),
+    );
+    const field = await boxOf(page.getByRole('button', { name: /^연습 시간/ }));
+    const hint = await boxOf(page.getByTestId('end-hint'));
+    expect(hint.y).toBeGreaterThanOrEqual(error.y + error.height);
+    expect(Math.abs(hint.x - field.x)).toBeLessThanOrEqual(1);
   });
 
   test('장소와 필수 참여자 칸은 높이 56px 이상이고 오른쪽에 꺾쇠가 있다', async ({ page }) => {
