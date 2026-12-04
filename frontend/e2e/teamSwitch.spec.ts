@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// 팀 바꾸기의 모양. 02_TeamSpace_spec.md "팀 바꾸기 시트", DESIGN.md 6번 "상단 바", "팀 바꾸기 자리", "시트와 대화상자"
+// 팀 바꾸기의 모양. 02_TeamSpace_spec.md "팀 목록 카드", DESIGN.md 6번 "상단 바", "팀 바꾸기 자리", "팀 목록 카드"
 
 const MOBILE = { width: 375, height: 812 };
 const DESKTOP = { width: 1280, height: 800 };
@@ -24,10 +24,33 @@ async function mockTeams(page: Page) {
   await page.route('**/api/join-requests/me', (route) => route.fulfill({ json: [] }));
 }
 
+/** 카드는 상자가 늘어난 것이다: 왼쪽 위가 상자와 같고, 정한 너비까지 넓어진다 */
+async function expectGrownFrom(
+  card: Locator,
+  box: { x: number; y: number; width: number; height: number },
+  width: number,
+) {
+  await expect.poll(async () => Math.round((await boxOf(card)).width)).toBe(width);
+  const grown = await boxOf(card);
+  expect(Math.abs(grown.x - box.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(grown.y - box.y)).toBeLessThanOrEqual(2);
+  expect(grown.width).toBeGreaterThan(box.width);
+  expect(grown.height).toBeGreaterThan(box.height);
+}
+
+async function scrollDown(page: Page) {
+  await page.evaluate(() => {
+    document.body.style.minHeight = '3000px';
+    window.scrollTo(0, 600);
+  });
+}
+
+const heightOf = (locator: Locator) => async () => Math.round((await boxOf(locator)).height);
+
 test.describe('휴대폰(375px)', () => {
   test.use({ viewport: MOBILE });
 
-  test('상단 바는 높이 56px로 맨 위에 붙어 있고, 스크롤해도 그 자리에 있으며, 화면 바탕과 같은 색이다', async ({
+  test('상단 바는 맨 위에서 76px이고 스크롤하면 56px로 줄어 그 자리에 있으며, 화면 바탕과 같은 색이다', async ({
     page,
   }) => {
     await mockTeams(page);
@@ -35,14 +58,12 @@ test.describe('휴대폰(375px)', () => {
     const bar = page.getByTestId('team-bar');
     await expect(bar).toBeVisible();
     const box = await boxOf(bar);
-    expect(Math.round(box.height)).toBe(56);
+    expect(Math.round(box.height)).toBe(76);
     expect(Math.round(box.y)).toBe(0);
     expect(Math.round(box.width)).toBe(MOBILE.width);
     await expect(bar).toHaveCSS('background-color', 'rgb(245, 245, 245)'); // 회색 바탕 화면(일정)
-    await page.evaluate(() => {
-      document.body.style.minHeight = '3000px';
-      window.scrollTo(0, 600);
-    });
+    await scrollDown(page);
+    await expect.poll(heightOf(bar)).toBe(56);
     expect(Math.round((await boxOf(bar)).y)).toBe(0);
     await expect(bar).toHaveCSS('border-bottom-color', 'rgb(229, 229, 229)');
   });
@@ -54,30 +75,86 @@ test.describe('휴대폰(375px)', () => {
     await page.route('**/api/join-requests/me', (route) => route.fulfill({ json: [] }));
     await page.goto('/teams/7/schedules');
     await expect(page.getByTestId('top-bar')).toBeHidden();
-    const name = page.getByTestId('team-bar').locator('span').first();
+    const name = page.getByTestId('team-bar').getByText('아주아주아주아주아주아주아주아주 긴 팀 이름입니다');
     await expect(name).toHaveCSS('text-overflow', 'ellipsis');
     await expect(name).toHaveCSS('white-space', 'nowrap');
     const bar = await boxOf(page.getByTestId('team-bar'));
-    const button = await boxOf(page.getByTestId('team-bar').getByRole('button', { name: /팀 바꾸기, 지금/ }));
+    const button = await boxOf(page.getByTestId('team-bar').getByRole('button', { name: /, 팀 바꾸기$/ }));
     expect(button.x + button.width).toBeLessThanOrEqual(bar.x + bar.width);
+    // 이름이 길어도 꺾쇠는 보인다
+    await expect(
+      page
+        .getByTestId('team-bar')
+        .getByRole('button', { name: /, 팀 바꾸기$/ })
+        .locator('svg'),
+    ).toBeInViewport();
   });
 
-  test('팀 이름을 누르면 시트가 아래에서 올라오고, 팀을 고르면 같은 탭의 새 팀 화면으로 간다', async ({ page }) => {
+  test('상자를 누르면 같은 자리에서 카드로 늘어나고, 팀을 고르면 같은 탭의 새 팀 화면으로 간다', async ({ page }) => {
     await mockTeams(page);
     await page.goto('/teams/7/performances');
-    await page.getByTestId('team-bar').getByRole('button', { name: '팀 바꾸기, 지금 블랙홀' }).click();
-    const sheet = page.getByRole('dialog', { name: '팀 바꾸기' });
-    await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveCSS('transform', 'none');
-    const box = await boxOf(sheet);
-    expect(Math.round(box.y + box.height)).toBe(MOBILE.height);
-    expect(Math.round(box.width)).toBe(MOBILE.width);
-    await sheet.getByRole('button', { name: /브레이킹 크루/ }).click();
+    const trigger = page.getByTestId('team-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger).toBeVisible();
+    const triggerBox = await boxOf(trigger);
+    expect(Math.round(triggerBox.height)).toBe(60);
+    await trigger.click();
+    const card = page.getByRole('dialog', { name: '팀 바꾸기' });
+    await expectGrownFrom(card, triggerBox, MOBILE.width - 32);
+    const box = await boxOf(card);
+    expect(box.y + box.height).toBeLessThan(MOBILE.height);
+    await card.getByRole('button', { name: /브레이킹 크루/ }).click();
     await expect(page).toHaveURL(/\/teams\/9\/performances$/);
-    await expect(sheet).toHaveCount(0);
+    await expect(card).toHaveCount(0);
     await expect(
-      page.getByTestId('team-bar').getByRole('button', { name: '팀 바꾸기, 지금 브레이킹 크루' }),
+      page.getByTestId('team-bar').getByRole('button', { name: '팀 스페이스 브레이킹 크루, 팀 바꾸기' }),
     ).toBeVisible();
+  });
+
+  test('카드가 열리면 상단 바와 하단 내비게이션까지 옅게 어두워지고, 상단 바의 아랫선이 사라진다', async ({ page }) => {
+    await mockTeams(page);
+    await page.goto('/teams/7/schedules');
+    const bar = page.getByTestId('team-bar');
+    await expect(bar).toBeVisible();
+    await scrollDown(page);
+    await expect(bar).toHaveCSS('border-bottom-color', 'rgb(229, 229, 229)');
+    await bar.getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' }).click();
+    const backdrop = page.getByTestId('team-switch-backdrop');
+    await expect(backdrop).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.32)');
+    await expect(backdrop).toHaveCSS('opacity', '1');
+    expect(await boxOf(backdrop)).toEqual({ x: 0, y: 0, ...MOBILE });
+    await expect(bar).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+    // 상단 바의 오른쪽 끝과 하단 내비게이션 가운데를 짚으면 배경이 맨 위에 있다
+    const nav = await boxOf(page.getByTestId('bottom-nav'));
+    for (const [x, y] of [
+      [MOBILE.width - 4, 4],
+      [MOBILE.width / 2, nav.y + nav.height / 2],
+    ] as const) {
+      const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.getAttribute('data-testid'), [
+        x,
+        y,
+      ] as const);
+      expect(hit).toBe('team-switch-backdrop');
+    }
+  });
+
+  test('스크롤하면 머리말 없는 한 줄 상자가 되고, 그 자리에서 카드로 늘어난다', async ({ page }) => {
+    await mockTeams(page);
+    await page.goto('/teams/7/schedules');
+    const trigger = page.getByTestId('team-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger.getByText('팀 스페이스')).toBeVisible();
+    await scrollDown(page);
+    await expect.poll(heightOf(trigger)).toBe(44);
+    await expect(trigger.getByText('팀 스페이스')).toBeHidden();
+    const triggerBox = await boxOf(trigger);
+    await trigger.click();
+    await expectGrownFrom(page.getByRole('dialog', { name: '팀 바꾸기' }), triggerBox, MOBILE.width - 32);
+  });
+
+  test('회색 바탕 화면의 닫힌 상자는 흰색이다', async ({ page }) => {
+    await mockTeams(page);
+    await page.goto('/teams/7/schedules');
+    const trigger = page.getByTestId('team-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   });
 
   test('홈에는 상단 바가 없다', async ({ page }) => {
@@ -104,21 +181,25 @@ test.describe('PC(1280px)', () => {
     await expect(page.getByTestId('top-bar')).toBeVisible();
   });
 
-  test('위쪽 바의 팀 이름 아래에 팝오버가 뜨고, 팀을 고르면 닫힌다', async ({ page }) => {
+  test('위쪽 바의 상자가 같은 자리에서 272px 카드로 늘어나고, 팀을 고르면 닫힌다', async ({ page }) => {
     await mockTeams(page);
     await page.goto('/teams/7/schedules');
-    const trigger = page.getByTestId('top-bar').getByRole('button', { name: '팀 바꾸기, 지금 블랙홀' });
-    await trigger.click();
-    const popover = page.getByTestId('team-switch-popover');
-    await expect(popover).toBeVisible();
+    const trigger = page.getByTestId('top-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger).toBeVisible();
     const triggerBox = await boxOf(trigger);
-    const box = await boxOf(popover);
-    expect(box.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
-    expect(box.y - (triggerBox.y + triggerBox.height)).toBeLessThanOrEqual(12);
-    expect(Math.abs(box.x - triggerBox.x)).toBeLessThanOrEqual(8);
-    expect(box.width).toBeGreaterThanOrEqual(240);
-    await popover.getByRole('button', { name: /브레이킹 크루/ }).click();
+    expect(Math.round(triggerBox.height)).toBe(48);
+    await trigger.click();
+    const card = page.getByTestId('team-switch-popover');
+    await expectGrownFrom(card, triggerBox, 272);
+    await card.getByRole('button', { name: /브레이킹 크루/ }).click();
     await expect(page).toHaveURL(/\/teams\/9\/schedules$/);
-    await expect(popover).toHaveCount(0);
+    await expect(card).toHaveCount(0);
+  });
+
+  test('흰 위쪽 바의 닫힌 상자는 옅은 회색이다', async ({ page }) => {
+    await mockTeams(page);
+    await page.goto('/teams/7/schedules');
+    const trigger = page.getByTestId('top-bar').getByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' });
+    await expect(trigger).toHaveCSS('background-color', 'rgb(245, 245, 245)');
   });
 });

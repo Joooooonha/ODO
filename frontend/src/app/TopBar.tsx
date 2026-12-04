@@ -1,6 +1,6 @@
 import { Bell } from 'lucide-react';
 import { useNotificationStore } from '../notification/notificationStore';
-import { TeamSwitchPopoverButton } from '../team/TeamSwitchButtons';
+import { TeamSwitcher } from '../team/TeamSwitcher';
 import type { MyTeam } from '../team/currentTeam';
 import { NavLink } from './NavLink';
 import { ariaCurrentOf } from './navItems';
@@ -29,7 +29,7 @@ export function TopBar({ state, teamId, teamName, teams }: TopBarProps) {
       <div data-testid="top-bar-inner" className={styles.inner}>
         <div data-testid="team-switch-slot" className={styles.teamSlot}>
           {showTeamSwitch && (
-            <TeamSwitchPopoverButton teams={teams} teamId={teamId} teamName={teamName} section={state.section} />
+            <TeamSwitcher placement="top" teams={teams} teamId={teamId} teamName={teamName} section={state.section} />
           )}
         </div>
         <nav aria-label="메뉴" className={styles.menu}>

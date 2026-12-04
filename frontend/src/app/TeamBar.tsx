@@ -1,4 +1,4 @@
-import { TeamSwitchSheetButton } from '../team/TeamSwitchButtons';
+import { TeamSwitcher } from '../team/TeamSwitcher';
 import type { MyTeam } from '../team/currentTeam';
 import { useScrolled } from '../ui/useScrolled';
 import type { NavSection } from './navigation';
@@ -13,7 +13,7 @@ interface TeamBarProps {
 
 /**
  * 휴대폰의 최상위 화면(공연, 일정, 팀) 맨 위 상단 바: 왼쪽에 팀 바꾸기, 오른쪽은 비운다.
- * 화면 바탕과 같은 색이고 스크롤하면 아래에 선이 생긴다. PC에서는 위쪽 가로 바가 대신한다.
+ * 화면 바탕과 같은 색이고 스크롤하면 낮아지며 아래에 선이 생긴다. PC에서는 위쪽 가로 바가 대신한다.
  * 02_TeamSpace_spec.md "팀 바꾸기 자리", DESIGN.md 6번 "상단 바"
  */
 export function TeamBar({ teams, teamId, teamName, section }: TeamBarProps) {
@@ -26,7 +26,14 @@ export function TeamBar({ teams, teamId, teamName, section }: TeamBarProps) {
       {teams && (
         <div data-testid="team-bar" data-scrolled={scrolled || undefined} className={styles.bar}>
           <div className={styles.inner}>
-            <TeamSwitchSheetButton teams={teams} teamId={teamId} teamName={teamName} section={section} />
+            <TeamSwitcher
+              placement="bar"
+              compact={scrolled}
+              teams={teams}
+              teamId={teamId}
+              teamName={teamName}
+              section={section}
+            />
           </div>
         </div>
       )}
