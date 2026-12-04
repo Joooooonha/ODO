@@ -1,6 +1,8 @@
 # k3s에 들어 있는 Traefik의 설정을 덮어쓴다.
 # cloudflared(클러스터 안의 파드)가 보낸 X-Forwarded-Proto: https를 믿고 앱까지 넘긴다.
 # 믿지 않으면 Traefik이 http로 덮어써, 앱이 카카오 리다이렉트 주소를 http로 만든다.
+# 부하 머신이 VPC 안에서 Traefik에 닿도록 web 포트의 NodePort를 30080으로 고정한다(14_Infra_spec.md "부하 머신 준비").
+# servicelb를 꺼서 Traefik은 NodePort로만 닿고, 고정하지 않으면 번호가 무작위로 붙어 다시 설치할 때 바뀐다. 노드 보안 그룹은 측정할 때만 이 포트를 연다.
 # 메모리 요청량을 둔다. 요청량이 없으면 메모리가 모자랄 때 커널이 가장 먼저 죽여 사이트가 내려간다(2026-12-02 장애).
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
@@ -11,6 +13,7 @@ spec:
   valuesContent: |-
     ports:
       web:
+        nodePort: 30080
         forwardedHeaders:
           trustedIPs:
             - 10.42.0.0/16

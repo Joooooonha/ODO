@@ -9,6 +9,7 @@
 | `backend/Dockerfile` | 앱 서버 이미지 `ghcr.io/joooooonha/odo-api` |
 | `frontend/Dockerfile`, `frontend/nginx.conf` | 화면 이미지 `ghcr.io/joooooonha/odo-web` |
 | `deploy/node/` | EC2 노드 준비. 운영자가 EC2에서 실행한다 |
+| `deploy/loadgen/` | 측정할 때만 켜는 부하 머신 준비(`deploy/loadgen/README.md`) |
 | `deploy/k8s/cluster/` | 네임스페이스, Traefik 설정, CI 배포 계정. 운영자가 처음 한 번(그리고 바뀔 때) 적용한다 |
 | `deploy/k8s/app/` | 앱, 화면, Ingress, cloudflared. CI가 `main` 머지마다 적용한다 |
 | `deploy/k8s/secrets.example.md` | 운영자가 직접 만드는 Secret |
