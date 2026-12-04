@@ -44,13 +44,15 @@ spec:
               value: "-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError"
           resources:
             # CPU는 상한 없이 2 vCPU를 모두 쓴다(몰리는 시간은 CPU 버스트로 받는다).
-            # 메모리 상한 640Mi는 k3s와 시스템 파드가 쓰고 남는 약 800MiB보다 약 160MiB 작게 둔다.
-            # 넘칠 때 노드 전체가 아니라 이 컨테이너만 죽고 다시 뜨게 하려는 것이다(PR #40 리뷰).
+            # 측정 동안의 임시값 1536Mi(노드 t4g.medium 4GB일 때만). 평소(t4g.small 2GB)는 640Mi이고,
+            # 측정이 끝나면 640Mi로 되돌려 배포한 뒤 노드를 t4g.small로 바꾼다. 반대 순서면 파드가 올라가지 못한다.
+            # 1536Mi: 힙 60%(약 922Mi) + 힙 밖 약 248Mi + JVM 지표 밖 몫 약 86Mi 이상. 1792Mi 이상이면 JVM이 GC를
+            # G1으로 바꿔 직전 시험과 조건이 달라지므로 그 아래로 둔다(14_Infra_spec.md "측정 동안의 임시 사양").
             requests:
               cpu: 1000m
-              memory: 640Mi
+              memory: 1536Mi
             limits:
-              memory: 640Mi
+              memory: 1536Mi
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
