@@ -1,6 +1,7 @@
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { apiError } from './apiError';
 import { createQueryClient } from '../api/queryClient';
 import { createAppRouter } from '../app/router';
 import { testAccessToken } from './tokens';
@@ -10,9 +11,7 @@ import { testAccessToken } from './tokens';
 export const refreshOk = http.post('/api/auth/refresh', () =>
   HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800 }),
 );
-export const refreshFail = http.post('/api/auth/refresh', () =>
-  HttpResponse.json({ code: 'REFRESH_FAILED' }, { status: 401 }),
-);
+export const refreshFail = http.post('/api/auth/refresh', () => apiError('REFRESH_FAILED', 401));
 export const teamsOk = http.get('/api/teams', () => HttpResponse.json([{ id: 7, name: '블랙홀', myRole: 'LEADER' }]));
 
 export function openApp(path: string) {

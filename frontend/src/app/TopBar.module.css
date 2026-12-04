@@ -33,13 +33,16 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--space-6);
 }
 
 .textLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
+  /* 누르는 너비도 44px 이상. 글자가 짧으면 안쪽 여백으로 채운다 */
+  padding-inline: var(--space-3);
   color: var(--color-text-secondary);
   font-size: var(--text-body-size);
   line-height: var(--text-body-line-height);

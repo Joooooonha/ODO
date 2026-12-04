@@ -35,6 +35,19 @@ describe('명단에 추가: 화면', () => {
     expect(screen.getAllByTestId('avatar')).toHaveLength(2);
   });
 
+  it('"디렉터" 글자는 체크박스의 라벨이다. 눌러도 바뀌고, 명단에 넣지 않은 사람은 눌러도 바뀌지 않는다', async () => {
+    await openAdd();
+    const labelOf = (checkbox: HTMLElement) => within(checkbox.parentElement!).getByText('디렉터');
+    const label = labelOf(director('이도윤'));
+    expect(label.tagName).toBe('LABEL');
+    expect(label).toHaveAttribute('for', director('이도윤').id);
+    fireEvent.click(labelOf(director('이도윤'))); // 명단에 넣지 않았다
+    expect(director('이도윤')).not.toBeChecked();
+    fireEvent.click(picked('이도윤'));
+    fireEvent.click(labelOf(director('이도윤')));
+    expect(director('이도윤')).toBeChecked();
+  });
+
   it('아래 고정 주요 버튼은 고른 인원을 넣은 "N명 추가"다', async () => {
     await openAdd();
     expect(screen.getByRole('button', { name: '0명 추가' })).toHaveAttribute('data-variant', 'primary');

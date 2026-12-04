@@ -75,6 +75,15 @@
   color: var(--color-text-secondary);
 }
 
+/* 오른쪽 열이 제목 아래 줄로 내려오면(글자 크기를 키운 경우) 두 줄로 쌓지 않고 왼쪽부터 한 줄로 이어 쓴다 */
+@container (max-width: 14rem) {
+  .deadline {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: var(--space-1);
+  }
+}
+
 .deadline[data-urgent='true'] {
   color: var(--color-warning-text);
   font-weight: var(--text-label-weight);

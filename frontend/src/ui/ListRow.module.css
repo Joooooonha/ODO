@@ -14,6 +14,9 @@
   flex: 1;
   align-items: center;
   gap: var(--space-3);
+  flex-wrap: wrap;
+  /* 글자를 키우면(루트 글자 크기) 오른쪽 열이 제목 아래 줄로 내려가게, 이 칸의 너비를 rem 기준으로 잰다(아래 @container) */
+  container-type: inline-size;
   min-width: 0;
   min-height: 56px;
   margin: 0;
@@ -99,6 +102,20 @@
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line-height);
   font-variant-numeric: tabular-nums;
+}
+
+/* 글자가 커져 칸이 14rem(기본 글자 크기에서 224px)보다 좁아지면, 오른쪽 열을 제목 아래 줄로 내린다. 꺾쇠는 윗줄에 남긴다 */
+@container (max-width: 14rem) {
+  .trailing {
+    flex: 0 0 100%;
+    order: 1;
+    margin-block-start: calc(var(--space-1) * -1);
+  }
+
+  /* 종류 아이콘 원(40px)과 간격(--space-3)만큼 들여 제목 글자에 맞춘다 */
+  .main:has(> .kind) > .trailing {
+    padding-inline-start: calc(40px + var(--space-3));
+  }
 }
 
 .chevron {

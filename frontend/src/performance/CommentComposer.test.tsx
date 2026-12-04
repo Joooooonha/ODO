@@ -366,3 +366,69 @@ describe('PC: 시트 대신 코멘트 열 맨 아래 입력 영역', () => {
     expect(within(composer()).queryByTestId('reply-target')).not.toBeInTheDocument();
   });
 });
+
+describe('휴대폰: 시트를 열 때의 포커스', () => {
+  it('새 코멘트 시트를 열면 입력칸이 포커스를 받는다(닫기 버튼이 아니다)', async () => {
+    await open();
+    fireEvent.click(commentButton());
+    const dialog = await sheet('코멘트');
+    const input = within(dialog).getByRole('textbox', { name: '코멘트' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(within(dialog).getByRole('button', { name: '닫기' })).not.toHaveFocus();
+  });
+
+  it('답하기로 열어도 입력칸이 포커스를 받는다', async () => {
+    await open();
+    const at42 = () => threadsNow().find((n) => n.dataset.position === '42')!;
+    fireEvent.click(within(at42()).getByTestId('thread-toggle'));
+    fireEvent.click(within(at42()).getByRole('button', { name: '답하기' }));
+    const dialog = await sheet('답');
+    await waitFor(() => expect(within(dialog).getByRole('textbox', { name: '답' })).toHaveFocus());
+  });
+
+  it('시트를 닫으면 포커스가 연 버튼으로 돌아간다', async () => {
+    await open();
+    commentButton().focus();
+    fireEvent.click(commentButton());
+    const dialog = await sheet('코멘트');
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '코멘트' })).not.toBeInTheDocument());
+    await waitFor(() => expect(commentButton()).toHaveFocus());
+  });
+});
+
+// iOS 사파리는 버튼을 누른 흐름 안에서 focus()를 불러야 키보드를 올린다. 시트의 초기 포커스는 한 프레임 뒤에 가므로,
+// 누른 흐름 안에서 숨은 임시 입력칸에 먼저 포커스를 두고, 시트의 입력칸이 포커스를 받으면 치운다
+describe('휴대폰: 키보드를 올리는 포커스 (iOS 사파리)', () => {
+  const proxy = () => document.querySelector('[data-keyboard-proxy]');
+
+  it('새 코멘트 버튼을 누른 그 자리에서 임시 입력칸이 포커스를 받고, 시트의 입력칸이 받으면 치운다', async () => {
+    await open();
+    fireEvent.click(commentButton());
+    expect(document.activeElement).toBe(proxy());
+    const input = within(await sheet('코멘트')).getByRole('textbox', { name: '코멘트' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(proxy()).toBeNull();
+  });
+
+  it('답하기를 누른 그 자리에서도 그렇다', async () => {
+    await open();
+    const at42 = () => threadsNow().find((n) => n.dataset.position === '42')!;
+    fireEvent.click(within(at42()).getByTestId('thread-toggle'));
+    fireEvent.click(within(at42()).getByRole('button', { name: '답하기' }));
+    expect(document.activeElement).toBe(proxy());
+    const input = within(await sheet('답')).getByRole('textbox', { name: '답' });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(proxy()).toBeNull();
+  });
+
+  it('임시 입력칸이 연 버튼으로 기억되지 않는다: 닫으면 포커스가 연 버튼으로 돌아간다', async () => {
+    await open();
+    fireEvent.click(commentButton());
+    const dialog = await sheet('코멘트');
+    await waitFor(() => expect(within(dialog).getByRole('textbox', { name: '코멘트' })).toHaveFocus());
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '코멘트' })).not.toBeInTheDocument());
+    await waitFor(() => expect(commentButton()).toHaveFocus());
+  });
+});

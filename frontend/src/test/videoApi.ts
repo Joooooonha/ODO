@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { apiError } from './apiError';
 import { server } from './server';
 
 // 연습 영상 목록과 업로드 API 흉내(08_PracticeVideo_spec.md API 명세). 3번 공연, 내 계정은 42번이다
@@ -188,7 +189,7 @@ export function videoServer(options: Options = {}) {
       const custom = options.detailResponses?.[state.detailCalls - 1];
       if (custom) return custom();
       const video = state.videos.find((item) => String(item.id) === params.id);
-      if (!video) return HttpResponse.json({ code: 'PRACTICE_VIDEO_NOT_FOUND' }, { status: 404 });
+      if (!video) return apiError('PRACTICE_VIDEO_NOT_FOUND', 404);
       const url = `https://r2.example/play/${video.id}?n=${state.detailCalls}`;
       state.playbackUrls.push(url);
       return HttpResponse.json(detailOf(video, options, url));
@@ -267,8 +268,10 @@ export function videoServer(options: Options = {}) {
       const custom = options.completeResponses?.[state.completeCalls - 1];
       if (custom) return custom();
       const video = state.videos.find((item) => String(item.id) === params.id);
-      if (video) video.status = 'READY';
-      return HttpResponse.json(video);
+      if (!video) return apiError('PRACTICE_VIDEO_NOT_FOUND', 404);
+      video.status = 'READY';
+      // 08_PracticeVideo_spec.md "업로드 완료": 응답은 영상 상세와 같은 형식이다
+      return HttpResponse.json(detailOf(video, options, `https://r2.example/play/${video.id}`));
     }),
     http.delete('/api/practice-videos/:id', ({ params }) => {
       state.calls.push(`DELETE /api/practice-videos/${params.id}`);
@@ -280,8 +283,8 @@ export function videoServer(options: Options = {}) {
   return state;
 }
 
-export const conflict = (code: string) => () => HttpResponse.json({ code }, { status: 409 });
-export const unavailable = () => HttpResponse.json({ code: 'STORAGE_UNAVAILABLE' }, { status: 503 });
+export const conflict = (code: string) => () => apiError(code, 409);
+export const unavailable = () => apiError('STORAGE_UNAVAILABLE', 503);
 
 /** 시청 현황 응답 */
 export interface ViewsBody {

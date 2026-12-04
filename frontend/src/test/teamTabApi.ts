@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { apiError } from './apiError';
 import { server } from './server';
 
 // 팀 탭 테스트에서 쓰는 API 흉내(02_TeamSpace_spec.md API 명세). 내 계정은 42번(src/test/tokens.ts)이다
@@ -55,7 +56,7 @@ export function teamTabServer(options: TeamTabOptions = {}) {
     calls: [] as string[],
     bodies: [] as unknown[],
   };
-  const notLeader = () => HttpResponse.json({ code: 'NOT_TEAM_LEADER' }, { status: 403 });
+  const notLeader = () => apiError('NOT_TEAM_LEADER', 403);
   const leaderOnly = (call: string, respond: () => Response) => () => {
     state.calls.push(call);
     return myRole === 'LEADER' ? respond() : notLeader();
@@ -125,7 +126,7 @@ export function teamTabServer(options: TeamTabOptions = {}) {
     ),
     http.get('/api/teams/7/practice-rooms', () =>
       options.rooms === null
-        ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })
+        ? apiError('INTERNAL', 500)
         : HttpResponse.json(
             Array.from({ length: options.rooms ?? 4 }, (_, index) => ({
               id: index + 1,
