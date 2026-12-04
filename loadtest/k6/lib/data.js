@@ -87,6 +87,21 @@ function range([from, to]) {
 /** 단체 연습 목록: 팀 번호. */
 export const groupTeams = new SharedArray('groupTeams', () => range(teamRanges().group));
 
+/**
+ * 단체 연습 팀의 가장 큰 인원과 평균 인원. 한 번만 센다. 가상 사용자를 만들 때마다 teams를 훑으면 읽을 때마다 팀 하나를 다시 풀어야
+ * 해서, 측정 규모(단체 연습 팀 4,053개)에서는 가상 사용자 3,200명을 만드는 데 수십 분이 걸린다(13 spec의 "밤 측정").
+ */
+export const groupTeamStats = new SharedArray('groupTeamStats', () => {
+	let largest = 1;
+	let total = 0;
+	for (let i = 0; i < groupTeams.length; i++) {
+		const size = teams[groupTeams[i]].members.length;
+		largest = Math.max(largest, size);
+		total += size;
+	}
+	return [{ largest, average: groupTeams.length === 0 ? 1 : total / groupTeams.length }];
+});
+
 /** 연결 팀 번호. 관리(F4)도 이 팀에서 돈다. */
 export const streamTeams = new SharedArray('streamTeams', () => range(teamRanges().stream));
 

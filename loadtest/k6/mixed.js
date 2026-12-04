@@ -17,7 +17,7 @@
 import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { config, seconds } from './lib/config.js';
-import { groupTeams, individualAccounts, managerAccounts, requireListSize, slotOf, streamAccounts, teams } from './lib/data.js';
+import { groupTeamStats, groupTeams, individualAccounts, managerAccounts, requireListSize, slotOf, streamAccounts, teams } from './lib/data.js';
 import { ensureLoggedIn, newSession } from './lib/auth.js';
 import { checkUpdates, manageSchedule, practice, uploadVideo, vote } from './lib/flows.js';
 import { holdConnection } from './lib/stream.js';
@@ -40,14 +40,6 @@ const loadStages = config.flows.requestsPerSecond;
 const loadSeconds = loadStages.reduce((sum, stage) => sum + seconds(stage.duration), 0);
 const mainStart = `${prepSeconds}s`;
 
-/** 단체 연습 팀의 평균 인원. 팀 하나의 반복이 팀원 수만큼의 흐름이다. */
-function averageGroupTeamSize() {
-	if (groupTeams.length === 0) return 1;
-	let total = 0;
-	for (let i = 0; i < groupTeams.length; i++) total += teams[groupTeams[i]].members.length;
-	return total / groupTeams.length;
-}
-
 /** 전체 초당 요청의 단계를 이 역할의 분당 반복 수 단계로 바꾼다. share는 이 역할이 맡는 흐름의 몫(반복 하나당 흐름 수로 나눈 것)이다. */
 function iterationStages(share) {
 	return loadStages.map((stage) => ({
@@ -58,12 +50,8 @@ function iterationStages(share) {
 
 const vusConfig = config.vus ?? {};
 
-/** 가장 큰 단체 연습 팀의 인원. 배치 하나에 그만큼을 한 번에 보낸다. */
-function largestGroupTeamSize() {
-	let largest = 1;
-	for (let i = 0; i < groupTeams.length; i++) largest = Math.max(largest, teams[groupTeams[i]].members.length);
-	return largest;
-}
+// 단체 연습의 가장 큰 팀 인원(배치 하나에 한 번에 보내는 수)과 평균 인원(팀 반복 하나의 흐름 수). 한 번만 읽어 둔다
+const { largest: largestGroupTeamSize, average: averageGroupTeamSize } = groupTeamStats[0];
 
 function scenarios() {
 	// 준비 구간은 본 구간이 시작하기 전에 끝나게 둔다(maxDuration, gracefulStop 0). 겹치면 k6가 두 구간의 가상 사용자를 따로 두어
@@ -90,7 +78,7 @@ function scenarios() {
 		};
 	}
 	if (ROLE === 'group') {
-		const share = weekly.groupPractice / weeklyFlows / averageGroupTeamSize();
+		const share = weekly.groupPractice / weeklyFlows / averageGroupTeamSize;
 		const stages = iterationStages(share);
 		const vus = vusConfig.group;
 		requireListSize(groupTeams, '단체 연습', vus);
@@ -149,14 +137,14 @@ export const options = {
 	tags: { role: ROLE },
 	// 단체 연습의 배치를 나누지 않고 한 번에 보낸다. k6 기본값은 호스트당 6개, 배치당 20개다(PR #33 리뷰)
 	batchPerHost: 0,
-	batch: largestGroupTeamSize(),
+	batch: largestGroupTeamSize,
 	discardResponseBodies: false,
 };
 
 // 검증(K8): 단체 연습의 배치를 나누지 않고 한 번에 보내는 설정인지 시작할 때 확인한다. 아니면 팀원 15명의 요청이 6개씩 차례로 나가
 // 재생 수 몰림(V2)이 실제보다 약해진다. 이 설정이 실제로 동시에 보낸다는 것은 PR #33 리뷰에서 k6 2.3.0으로 확인했다(13 spec).
-if (ROLE === 'group' && (options.batchPerHost !== 0 || options.batch < largestGroupTeamSize())) {
-	throw new Error(`단체 연습의 배치 설정이 맞지 않다: batchPerHost=${options.batchPerHost}(0이어야 함), batch=${options.batch}(${largestGroupTeamSize()} 이상이어야 함)`);
+if (ROLE === 'group' && (options.batchPerHost !== 0 || options.batch < largestGroupTeamSize)) {
+	throw new Error(`단체 연습의 배치 설정이 맞지 않다: batchPerHost=${options.batchPerHost}(0이어야 함), batch=${options.batch}(${largestGroupTeamSize} 이상이어야 함)`);
 }
 
 // 가상 사용자마다의 상태. 이 가상 사용자의 메모리에만 있다.
@@ -183,10 +171,14 @@ function assigned() {
 	return mine;
 }
 
+/** 처음 하는 일이 한꺼번에 몰리지 않게, 준비 구간 안에 끝나도록 앞 70%에 흩뜨린다. */
+function spreadOverPrep() {
+	sleep(Math.random() * prepSeconds * 0.7);
+}
+
 /** 준비: 시작을 흩뜨린 뒤 맡은 계정으로 첫 로그인을 한다. */
 export function prepare() {
-	// 준비 구간 안에 끝나도록 앞 70%에 흩뜨린다
-	sleep(Math.random() * prepSeconds * 0.7);
+	spreadOverPrep();
 	assigned().sessions.forEach((session) => ensureLoggedIn(session));
 }
 
@@ -215,6 +207,8 @@ export function manage() {
 }
 
 export function stream() {
+	// 첫 로그인과 연결만 흩뜨린다. 다시 붙을 때는 기다리지 않는다
+	if (exec.vu.iterationInScenario === 0) spreadOverPrep();
 	const state = assigned();
 	holdConnection(state.sessions[0], state);
 	if (exec.scenario.progress < 1) sleep(0.5);
