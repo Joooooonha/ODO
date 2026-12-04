@@ -1,0 +1,22 @@
+{
+  "_comment": "마지막으로 통과한 단계 하나를 5분 유지해 확인한다(13_LoadTest_spec.md의 \"밤 측정\"). 초당 500은 자리 값이다. 부하 머신에서 sed로 target을 바꾼 사본을 만들어 CONFIG에 준다. 판정은 마지막 3분. mixed.js를 run.sh로 돌린다.",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "thinkSeconds": [1, 5],
+  "upload": { "enabled": true, "fileSize": 1024 },
+  "prep": { "duration": "3m" },
+  "flows": {
+    "requestsPerSecond": [
+      { "duration": "30s", "target": 500 },
+      { "duration": "5m", "target": 500 }
+    ],
+    "weeklyCounts": { "groupPractice": 2, "individualPractice": 1.5, "check": 14, "vote": 2 }
+  },
+  "vus": { "individual": 3200, "group": 180 },
+  "manager": { "vus": 50, "flowsPerMinute": 30 },
+  "stream": { "connections": 500 },
+  "analysis": {
+    "windows": [
+      { "name": "확인", "rule": "limit", "from": "2m30s", "to": "5m30s" }
+    ]
+  }
+}
