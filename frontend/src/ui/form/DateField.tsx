@@ -12,21 +12,30 @@ export function DateField({ name, label }: { name: string; label: string }) {
   } = useController({ name });
   const error = fieldState.error?.message;
   const errorId = `${id}-error`;
+  const value = String(field.value ?? '');
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>
-      <input
-        {...field}
-        ref={fieldRef}
-        id={id}
-        type="date"
-        value={String(field.value ?? '')}
-        className={styles.control}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-      />
+      <span className={styles.inputWrap}>
+        <input
+          {...field}
+          ref={fieldRef}
+          id={id}
+          type="date"
+          value={value}
+          className={styles.control}
+          data-empty={value === '' || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        {value === '' && (
+          <span aria-hidden="true" className={styles.datePlaceholder}>
+            날짜 고르기
+          </span>
+        )}
+      </span>
       <div className={styles.below}>
         <FieldError id={errorId} message={error} />
       </div>

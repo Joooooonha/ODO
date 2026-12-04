@@ -127,10 +127,43 @@
   padding-block: calc(var(--space-3) - 1px);
 }
 
+/* 날짜: 값은 왼쪽에, 세로 가운데 */
 input[type='date'].control {
   display: block;
   appearance: none;
   text-align: start;
+}
+
+/* iOS는 값을 가운데 정렬하고 위에 붙여 그려 따로 맞춘다. 다른 브라우저는 flex로 두면 달력 아이콘이 가운데로 밀린다 */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'].control {
+    display: flex;
+    align-items: center;
+  }
+
+  input[type='date'].control::-webkit-date-and-time-value {
+    min-height: calc(var(--text-input-line-height) * 1em);
+    margin: 0;
+    text-align: start;
+  }
+}
+
+/* 빈 날짜 칸: 기기마다 다른 빈 모양 대신 안내 문구를 보여 주고, 포커스가 오면 기본 입력을 보여 준다 */
+input[type='date'].control[data-empty]:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}
+
+.datePlaceholder {
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+.control:focus + .datePlaceholder {
+  display: none;
 }
 
 .select {
@@ -145,11 +178,6 @@ input[type='date'].control {
   right: var(--space-3);
   transform: translateY(-50%);
   pointer-events: none;
-}
-
-.pair {
-  display: flex;
-  gap: var(--space-2);
 }
 
 /* 목록에서 고르기 */

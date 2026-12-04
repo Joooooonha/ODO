@@ -1,0 +1,59 @@
+/* 다이얼 시트. DESIGN.md 6번 "날짜와 시각 입력": 한 행 44px, 5행, 가운데 행이 고른 값 */
+.dial {
+  --dial-row: 2.75rem;
+
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dial::before {
+  position: absolute;
+  top: calc(var(--dial-row) * 2);
+  right: 0;
+  left: 0;
+  height: var(--dial-row);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  content: '';
+}
+
+.column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--dial-row) * 5);
+  padding-block: calc(var(--dial-row) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-sm);
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.column::-webkit-scrollbar {
+  display: none;
+}
+
+.column:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--dial-row);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-input-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+.option[aria-selected='true'] {
+  color: var(--color-text);
+  font-weight: var(--text-body-strong-weight);
+}

@@ -76,8 +76,7 @@ const timePart = (value: string) => {
 
 function timeIssue(value: string): string | null {
   const { hour, minute } = timePart(value);
-  if (hour === '') return '시를 골라 주세요';
-  if (minute === '') return '분을 골라 주세요';
+  if (hour === '' || minute === '') return '시각을 골라 주세요';
   return null;
 }
 

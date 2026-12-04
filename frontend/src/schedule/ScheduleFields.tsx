@@ -47,12 +47,17 @@ export function ScheduleFields({ teamId, mode, voting = 'none' }: ScheduleFields
       <TextField name="title" label="제목" placeholder="자유 연습" maxLength={50} />
       <DateField name="date" label="날짜" />
       <TimeField name="time" label="시작" />
-      <DurationField name="duration" label="연습 시간" />
-      {hint && (
-        <p data-testid="end-hint" className={styles.endHint}>
-          {hint}
-        </p>
-      )}
+      <DurationField
+        name="duration"
+        label="연습 시간"
+        hint={
+          hint && (
+            <p data-testid="end-hint" className={styles.endHint}>
+              {hint}
+            </p>
+          )
+        }
+      />
       <PlaceRow teamId={teamId} />
       <TextArea name="memo" label="메모 (선택)" maxLength={300} />
       {mode === 'create' ? <CreateVoting teamId={teamId} /> : <EditVoting voting={voting} />}

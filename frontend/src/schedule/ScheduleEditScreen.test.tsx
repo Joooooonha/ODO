@@ -11,7 +11,15 @@ import {
   type FakeScheduleDetail,
   type ScheduleWriteOptions,
 } from '../test/scheduleApi';
-import { field, openScheduleForm, pickTime, timeOf, type } from '../test/scheduleFormPage';
+import {
+  durationTrigger,
+  field,
+  openScheduleForm,
+  pickDuration,
+  pickTime,
+  timeOf,
+  type,
+} from '../test/scheduleFormPage';
 import { server } from '../test/server';
 
 // 03_Schedule_spec.md 화면 섹션의 "일정 수정", "상태별 화면". 일정 만들기와 같은 화면에서 투표 여부와 필수 참여자를 뺀 것이다
@@ -49,7 +57,7 @@ describe('화면', () => {
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('정기 연습');
     expect(field('날짜')).toHaveValue('2026-11-28');
     expect(timeOf('시작')).toEqual(['19', '00']);
-    expect(screen.getByRole('combobox', { name: '연습 시간' })).toHaveDisplayValue('2시간');
+    expect(durationTrigger()).toHaveTextContent('2시간');
     expect(screen.getByRole('button', { name: /^장소/ })).toHaveTextContent('합정 A룸');
     expect(screen.getByRole('textbox', { name: '메모 (선택)' })).toHaveValue('물 챙기기');
     expect(screen.getByTestId('end-hint')).toHaveTextContent('오후 9:00에 끝나요');
@@ -115,7 +123,7 @@ describe('저장', () => {
   it('고친 값을 보낸다. 정원을 비우면 null, 메모를 비우면 null, 장소를 비우면 null이다', async () => {
     const { write } = await openEdit();
     type('제목', '주말 연습');
-    fireEvent.change(screen.getByRole('combobox', { name: '연습 시간' }), { target: { value: '180' } });
+    pickDuration(180);
     type('메모 (선택)', '');
     type('투표로 받을 인원', '');
     pickTime('시작', '20', '30');

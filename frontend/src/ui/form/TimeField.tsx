@@ -1,67 +1,71 @@
-import { useId } from 'react';
+import { useState } from 'react';
 import { useController } from 'react-hook-form';
-import { FieldError } from './FieldError';
-import styles from './form.module.css';
-import { SelectBox } from './SelectBox';
+import { DialColumn } from './DialColumn';
+import { DialField } from './DialField';
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => ({
-  value: String(hour),
-  label: `${hour < 12 ? '오전' : '오후'} ${hour % 12 === 0 ? 12 : hour % 12}시`,
-}));
+const HALVES = ['오전', '오후'].map((half) => ({ value: half, label: half }));
+const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((hour) => ({ value: String(hour), label: `${hour}시` }));
 const MINUTES = ['00', '10', '20', '30', '40', '50'].map((minute) => ({ value: minute, label: `${minute}분` }));
 
-const pad = (value: string) => (value === '' ? '' : value.padStart(2, '0'));
+/** 빈 칸에서 시트를 열면 시작하는 자리(오후 7:00) */
+const FIRST = { half: '오후', hour: '7', minute: '00' };
+
+/** HH:mm을 다이얼의 세 값으로. 비었거나 모양이 다르면 null */
+function parse(value: string) {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  return { half: hour < 12 ? '오전' : '오후', hour: String(hour % 12 || 12), minute: match[2]! };
+}
+
+function join({ half, hour, minute }: typeof FIRST) {
+  const hour24 = (Number(hour) % 12) + (half === '오후' ? 12 : 0);
+  return `${String(hour24).padStart(2, '0')}:${minute}`;
+}
 
 /**
- * 시각: 시(12시간 표기)와 분(10분 단위) 고르기 칸 두 개. 값은 HH:mm(한국 시간).
- * 시를 먼저 고르면 분은 00으로 채운다. 분을 먼저 고르면 시는 비워 둔다(값은 ":30"). 검사는 timeValue를 쓴다.
+ * 시각: 오전과 오후, 시, 분(10분 단위)을 다이얼 시트에서 고른다. 값은 HH:mm(한국 시간). 검사는 timeValue를 쓴다.
  * 기본 시각 입력(type="time")은 iOS에서 10분 단위가 아닌 분도 고를 수 있어 쓰지 않는다. DESIGN.md 6번 "날짜와 시각 입력"
  */
 export function TimeField({ name, label }: { name: string; label: string }) {
-  const id = useId();
-  const {
-    field: { ref: fieldRef, ...field },
-    fieldState,
-  } = useController({ name });
-  const [hour = '', minute = ''] = String(field.value ?? '').split(':');
-  const error = fieldState.error?.message;
-  const errorId = `${id}-error`;
-  const labelId = `${id}-label`;
+  const { field, fieldState } = useController({ name });
+  const value = String(field.value ?? '');
+  const parsed = parse(value);
+  const [draft, setDraft] = useState(FIRST);
 
   return (
-    <div className={styles.field}>
-      <span id={labelId} className={styles.label}>
-        {label}
-      </span>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        aria-describedby={error ? errorId : undefined}
-        className={styles.pair}
-      >
-        <SelectBox
-          ref={fieldRef}
-          aria-label="시"
-          aria-invalid={error ? true : undefined}
-          value={hour === '' ? '' : String(Number(hour))}
-          options={HOURS}
-          emptyLabel="시"
-          onBlur={field.onBlur}
-          onChange={(event) => field.onChange(`${pad(event.target.value)}:${minute || '00'}`)}
-        />
-        <SelectBox
-          aria-label="분"
-          aria-invalid={error ? true : undefined}
-          value={minute}
-          options={MINUTES}
-          emptyLabel="분"
-          onBlur={field.onBlur}
-          onChange={(event) => field.onChange(`${pad(hour)}:${event.target.value}`)}
-        />
-      </div>
-      <div className={styles.below}>
-        <FieldError id={errorId} message={error} />
-      </div>
-    </div>
+    <DialField
+      label={label}
+      shown={parsed && `${parsed.half} ${parsed.hour}:${parsed.minute}`}
+      placeholder="시각 고르기"
+      error={fieldState.error?.message}
+      buttonRef={field.ref}
+      onOpen={() => setDraft(parsed ?? FIRST)}
+      onConfirm={() => {
+        // 바꾸지 않고 확인하면 손댄 것으로 치지 않는다(투표 마감은 손댄 값만 보낸다)
+        const next = join(draft);
+        if (next !== value) field.onChange(next);
+      }}
+      onClose={field.onBlur}
+    >
+      <DialColumn
+        label="오전과 오후"
+        options={HALVES}
+        value={draft.half}
+        onChange={(half) => setDraft((now) => ({ ...now, half }))}
+      />
+      <DialColumn
+        label="시"
+        options={HOURS}
+        value={draft.hour}
+        onChange={(hour) => setDraft((now) => ({ ...now, hour }))}
+      />
+      <DialColumn
+        label="분"
+        options={MINUTES}
+        value={draft.minute}
+        onChange={(minute) => setDraft((now) => ({ ...now, minute }))}
+      />
+    </DialField>
   );
 }

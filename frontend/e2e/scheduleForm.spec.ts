@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
@@ -34,16 +35,72 @@ async function mockForm(page: Page) {
 test.describe('휴대폰(375px)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('시작의 시와 분 고르기 칸은 한 줄에 나란히 있고, 입력칸 높이는 44px 이상이다', async ({ page }) => {
+  test('시작과 연습 시간의 다이얼 시트는 열이 한 줄에 있고, 칸과 행의 높이는 44px 이상이며 axe 위반이 없다', async ({
+    page,
+  }) => {
     await mockForm(page);
     await page.goto('/teams/7/schedules/new');
-    const group = page.getByRole('group', { name: '시작' });
-    const hour = await boxOf(group.getByRole('combobox', { name: '시' }));
-    const minute = await boxOf(group.getByRole('combobox', { name: '분' }));
-    expect(Math.abs(hour.y - minute.y)).toBeLessThanOrEqual(1);
-    expect(minute.x).toBeGreaterThan(hour.x + hour.width - 1);
-    expect(hour.height).toBeGreaterThanOrEqual(44);
     expect((await boxOf(page.getByLabel('날짜'))).height).toBeGreaterThanOrEqual(44);
+    const dials = [
+      { trigger: page.getByRole('button', { name: /^시작/ }), title: '시작', columns: ['오전과 오후', '시', '분'] },
+      { trigger: page.getByRole('button', { name: /^연습 시간/ }), title: '연습 시간', columns: ['시간', '분'] },
+    ];
+    for (const dial of dials) {
+      expect((await boxOf(dial.trigger)).height).toBeGreaterThanOrEqual(44);
+      await dial.trigger.click();
+      const sheet = page.getByRole('dialog', { name: dial.title });
+      await expect(sheet).toHaveCSS('transform', 'none');
+      const boxes = [];
+      for (const name of dial.columns) {
+        const column = sheet.getByRole('listbox', { name, exact: true });
+        boxes.push(await boxOf(column));
+        expect((await boxOf(column.getByRole('option', { selected: true }))).height).toBeGreaterThanOrEqual(44);
+      }
+      for (let index = 1; index < boxes.length; index += 1) {
+        expect(Math.abs(boxes[index]!.y - boxes[0]!.y)).toBeLessThanOrEqual(1);
+        expect(boxes[index]!.x).toBeGreaterThan(boxes[index - 1]!.x + boxes[index - 1]!.width - 1);
+      }
+      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 100)}`)).toEqual([]);
+      await sheet.getByRole('button', { name: '닫기' }).click();
+      await expect(sheet).toBeHidden();
+    }
+  });
+
+  test('다이얼을 스크롤하면 행에 맞춰 멈추고, 가운데 값이 선택된다', async ({ page }) => {
+    await mockForm(page);
+    await page.goto('/teams/7/schedules/new');
+    await page.getByRole('button', { name: /^시작/ }).click();
+    const sheet = page.getByRole('dialog', { name: '시작' });
+    await expect(sheet).toHaveCSS('transform', 'none');
+    const column = sheet.getByRole('listbox', { name: '시', exact: true });
+    const selected = column.getByRole('option', { selected: true });
+    await expect(selected).toHaveText('7시');
+    const middle = async () => {
+      const box = await boxOf(column);
+      return box.y + box.height / 2;
+    };
+    // 행 높이(44px)의 배수가 아닌 만큼 민다
+    await column.hover();
+    await page.mouse.wheel(0, 100);
+    await expect(selected).not.toHaveText('7시');
+    await expect
+      .poll(async () => {
+        const box = await boxOf(selected);
+        return Math.abs(box.y + box.height / 2 - (await middle()));
+      })
+      .toBeLessThanOrEqual(1);
+  });
+
+  test('끝나는 시각 안내는 연습 시간 칸과 겹치지 않는다', async ({ page }) => {
+    await mockForm(page);
+    await page.goto('/teams/7/schedules/new');
+    await page.getByLabel('날짜').fill('2030-01-05');
+    await page.getByRole('button', { name: /^시작/ }).click();
+    await page.getByRole('dialog', { name: '시작' }).getByRole('button', { name: '확인' }).click();
+    const field = await boxOf(page.getByRole('button', { name: /^연습 시간/ }));
+    const hint = await boxOf(page.getByTestId('end-hint'));
+    expect(hint.y).toBeGreaterThanOrEqual(field.y + field.height);
   });
 
   test('장소와 필수 참여자 칸은 높이 56px 이상이고 오른쪽에 꺾쇠가 있다', async ({ page }) => {

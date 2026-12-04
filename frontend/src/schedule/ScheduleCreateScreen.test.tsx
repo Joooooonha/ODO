@@ -4,7 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openApp, refreshOk } from '../test/openApp';
 import { performanceServer } from '../test/performanceApi';
 import { scheduleServer, type ScheduleWriteOptions } from '../test/scheduleApi';
-import { field, openScheduleForm, pickStart, pickTime, timeOf, type } from '../test/scheduleFormPage';
+import { openDial, optionsOf } from '../test/dial';
+import {
+  durationTrigger,
+  field,
+  openScheduleForm,
+  pickDuration,
+  pickStart,
+  pickTime,
+  timeOf,
+  type,
+} from '../test/scheduleFormPage';
 import { server } from '../test/server';
 
 // 03_Schedule_spec.md 화면 섹션의 "일정 만들기", "상태별 화면". DESIGN.md 6번 "입력칸", "날짜와 시각 입력", "체크박스와 토글"
@@ -50,7 +60,7 @@ describe('화면', () => {
       screen.getByRole('textbox', { name: '제목' }),
       field('날짜'),
       screen.getByRole('group', { name: '시작' }),
-      screen.getByRole('combobox', { name: '연습 시간' }),
+      durationTrigger(),
       screen.getByRole('button', { name: /^장소/ }),
       screen.getByRole('textbox', { name: '메모 (선택)' }),
       voting(),
@@ -72,11 +82,10 @@ describe('화면', () => {
   it('날짜는 type="date" 칸, 연습 시간은 처음 값이 2시간이다(30분 ~ 24시간)', async () => {
     await openCreate();
     expect(field('날짜')).toHaveAttribute('type', 'date');
-    const duration = screen.getByRole('combobox', { name: '연습 시간' });
-    expect(duration).toHaveDisplayValue('2시간');
-    const options = within(duration).getAllByRole('option');
-    expect(options[0]).toHaveTextContent('30분');
-    expect(options.at(-1)).toHaveTextContent('24시간');
+    expect(durationTrigger()).toHaveTextContent('2시간');
+    const hours = optionsOf(openDial(durationTrigger(), '연습 시간'), '시간');
+    expect(hours[0]).toBe('0시간');
+    expect(hours.at(-1)).toBe('24시간');
   });
 
   it('메모는 "메모 (선택)", 300자 제한이다', async () => {
@@ -118,7 +127,7 @@ describe('끝나는 시각 안내', () => {
   it('연습 시간을 바꾸면 따라 바뀌고, 날짜가 넘어가면 날짜를 포함한다', async () => {
     await openCreate();
     pickStart('2026-11-28', '22', '00');
-    fireEvent.change(screen.getByRole('combobox', { name: '연습 시간' }), { target: { value: '240' } });
+    pickDuration(240);
     expect(screen.getByTestId('end-hint')).toHaveTextContent('11월 29일 (일) 오전 2:00에 끝나요');
   });
 });
@@ -221,7 +230,7 @@ describe('보내기', () => {
     const { write } = await openCreate();
     type('제목', '  자유 연습  ');
     pickStart();
-    fireEvent.change(screen.getByRole('combobox', { name: '연습 시간' }), { target: { value: '90' } });
+    pickDuration(90);
     type('메모 (선택)', ' 물 챙기기 ');
     fireEvent.click(voting());
     type('투표로 받을 인원', '8');
@@ -331,7 +340,7 @@ describe('화면에서 확인', () => {
     type('제목', '자유 연습');
     submit();
     expect(await screen.findByText('날짜를 골라 주세요')).toBeInTheDocument();
-    expect(screen.getByText('시를 골라 주세요')).toBeInTheDocument();
+    expect(screen.getByText('시각을 골라 주세요')).toBeInTheDocument();
     noRequest(write);
   });
 
