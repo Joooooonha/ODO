@@ -1,0 +1,18 @@
+{
+  "_comment": "운영 시험 실행용 짧은 설정(13_LoadTest_spec.md의 \"시험 실행\"). 측정이 아니라 도구가 처음부터 끝까지 이어지는지와 지표 이름을 본다. 가상 사용자는 모두 100명(개인 84, 단체 3, 관리 3, 연결 10)이라 부하 머신 사양 정하기의 메모리도 함께 잰다. 앱 주소는 BASE_URL 환경 변수로 준다. 혼합 부하(mixed.js)만 돌린다.",
+  "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
+  "thinkSeconds": [0.2, 0.6],
+  "auth": { "refreshEverySeconds": 20 },
+  "upload": { "enabled": true, "fileSize": 1024 },
+  "prep": { "duration": "15s" },
+  "flows": {
+    "requestsPerSecond": [
+      { "duration": "20s", "target": 30 },
+      { "duration": "4m", "target": 30 }
+    ],
+    "weeklyCounts": { "groupPractice": 2, "individualPractice": 1.5, "check": 14, "vote": 2 }
+  },
+  "vus": { "individual": 84, "group": 3 },
+  "manager": { "vus": 3, "flowsPerMinute": 6 },
+  "stream": { "connections": 10 }
+}
