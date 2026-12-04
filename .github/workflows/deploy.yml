@@ -82,8 +82,9 @@ jobs:
           fi
           cd deploy/k8s/app
           # 이미지 태그를 커밋 SHA로 바꾼다. 이 변경은 러너 안에서만 쓰고 레포에 커밋하지 않는다.
-          sed -i "s/newTag: latest/newTag: ${TAG}/" kustomization.yaml
-          grep -q "newTag: ${TAG}" kustomization.yaml
+          # 따옴표로 감싼다. SHA가 숫자로만 되거나(8342727) 지수 표기처럼 보이면(1234e56) YAML이 숫자로 읽어 kustomize가 실패한다.
+          sed -i "s/newTag: latest/newTag: \"${TAG}\"/" kustomization.yaml
+          grep -q "newTag: \"${TAG}\"" kustomization.yaml
           kubectl apply -k .
       - name: 롤아웃 대기
         run: |
