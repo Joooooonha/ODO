@@ -117,7 +117,7 @@ describe('더 불러오기(20개씩, 커서)', () => {
     expect(screen.getAllByRole('link', { name: /^연습 / })).toHaveLength(20);
     fireEvent.click(within(screen.getByTestId('screen-performance-videos')).getByRole('button', { name: '더 보기' }));
     await waitFor(() => expect(screen.getAllByRole('link', { name: /^연습 / })).toHaveLength(25));
-    expect(api.listQueries.at(-1)).toContain('cursor=20');
+    expect(api.listQueries.at(-1)).toContain(`cursor=${encodeURIComponent(api.cursors[0])}`);
     expect(
       within(screen.getByTestId('screen-performance-videos')).queryByRole('button', { name: '더 보기' }),
     ).not.toBeInTheDocument();

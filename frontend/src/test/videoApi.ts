@@ -83,6 +83,18 @@ export const VIDEO_40: FakeVideo = {
 export const DEFAULT_VIDEOS = [VIDEO_31, VIDEO_30, VIDEO_28, VIDEO_29];
 
 const PAGE = 20;
+
+// 08_PracticeVideo_spec.md: nextCursor는 화면이 해석하지 않는 문자열이다(서버만 읽는다). 가짜도 안을 알 수 없게 만든다
+const encodeCursor = (offset: number) =>
+  btoa(`fake-cursor|${offset}`).replaceAll('=', '').replaceAll('+', '-').replaceAll('/', '_');
+function decodeCursor(cursor: string): number | null {
+  try {
+    const [tag, offset] = atob(cursor.replaceAll('-', '+').replaceAll('_', '/')).split('|');
+    return tag === 'fake-cursor' && Number.isInteger(Number(offset)) ? Number(offset) : null;
+  } catch {
+    return null;
+  }
+}
 const seoulDate = (instant: string) => new Date(new Date(instant).getTime() + 9 * 3600_000).toISOString().slice(0, 10);
 
 interface Options {
@@ -122,6 +134,8 @@ export function videoServer(options: Options = {}) {
     bodies: [] as unknown[],
     /** 목록을 부른 쿼리(?뒤)를 모은다 */
     listQueries: [] as string[],
+    /** 목록 응답이 돌려준 nextCursor(화면이 그대로 다시 보내는지 보려고) */
+    cursors: [] as string[],
     completeCalls: 0,
     detailCalls: 0,
     /** 상세를 부를 때마다 받은 재생 주소(주소를 바꿔 받았는지 보려고 부른 번호를 붙인다) */
@@ -144,13 +158,16 @@ export function videoServer(options: Options = {}) {
       if (options.listResponse) return options.listResponse();
       const from = url.searchParams.get('from');
       const to = url.searchParams.get('to');
-      const cursor = Number(url.searchParams.get('cursor') ?? 0);
+      const cursorParam = url.searchParams.get('cursor');
+      const cursor = cursorParam === null ? 0 : decodeCursor(cursorParam);
+      if (cursor === null) return apiError('INVALID_CURSOR', 400);
       const sorted = state.videos
         .filter((video) => (from ? seoulDate(video.uploadedAt) >= from : true))
         .filter((video) => (to ? seoulDate(video.uploadedAt) <= to : true))
         .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt) || b.id - a.id);
       const items = sorted.slice(cursor, cursor + PAGE);
-      const next = cursor + PAGE < sorted.length ? String(cursor + PAGE) : null;
+      const next = cursor + PAGE < sorted.length ? encodeCursor(cursor + PAGE) : null;
+      if (next) state.cursors.push(next);
       return HttpResponse.json({ items, nextCursor: next });
     }),
     http.post('/api/performances/3/practice-videos', async ({ request }) => {
