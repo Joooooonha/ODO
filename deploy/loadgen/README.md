@@ -57,6 +57,20 @@ grafana.com에 로그인 → 포털(My Account) → 왼쪽 "Security" → "Acces
 
 보낼 곳과 사용자 이름(비밀값 아님)은 포털 → 스택 → "OpenTelemetry" 카드의 "Configure"에 있다. "Instance ID"와 "OTLP Endpoint"(`https://<호스트>/otlp`)를 적어 둔다. 앱의 `ODO_OTLP_ENDPOINT`와 같은 주소다.
 
+### R2 토큰 `odo-loadtest-r2`
+
+측정 중에 올린 영상을 지울 때(`r2-delete.sh`) 쓰는 토큰이다. 앱의 R2 키를 부하 머신에 두지 않으려고 따로 만든다.
+
+Cloudflare 대시보드 → 왼쪽 "R2 Object Storage" → "Overview" → 오른쪽 "API Tokens"의 "Manage" → "Create Account API token"
+
+1. Token name: `odo-loadtest-r2`
+2. Permissions: **Object Read & Write**
+3. Specify bucket(s): "Apply to specific buckets only" → 앱 영상 버킷 하나
+4. TTL: 측정 기간에 맞춰(예: 30일) → "Create Account API Token"
+5. 나온 **Access Key ID**와 **Secret Access Key**를 바로 비밀번호 관리자에 넣는다. 화면을 닫으면 Secret은 다시 볼 수 없다. 채팅이나 화면 캡처에 남기지 않는다
+
+같은 화면의 S3 API 주소(`https://<계정 ID>.r2.cloudflarestorage.com`)와 버킷 이름은 비밀값이 아니다. 적어 둔다.
+
 ## 2. 측정할 때마다
 
 ### 보안 그룹 규칙 더하기
@@ -232,13 +246,50 @@ k6 run --out opentelemetry /tmp/otel-check.js
 sudo sed -i '/[[:space:]]odostudio\.site$/d' /etc/hosts
 ```
 
+### R2 측정 영상 지우기
+
+`cleanup_prepare.sql`이 만든 `r2_keys.txt`(측정 중에 올린 영상의 키)로 R2 파일을 지운다. `cleanup.sql`보다 먼저 한다. `cleanup.sql`이 영상 행을 지우면 키를 다시 뽑을 수 없다.
+
+AWS CLI를 설치한다(처음 한 번).
+
+```bash
+sudo snap install aws-cli --classic
+```
+
+주소와 버킷 이름을 넣고(`<...>`는 위에서 적어 둔 값), 키 두 개는 물어보면 붙여 넣는다.
+
+```bash
+export R2_ENDPOINT='https://<계정 ID>.r2.cloudflarestorage.com' R2_BUCKET='<버킷 이름>'
+```
+
+```bash
+read -rsp 'R2 Access Key ID: ' AWS_ACCESS_KEY_ID; echo; read -rsp 'R2 Secret Access Key: ' AWS_SECRET_ACCESS_KEY; echo; export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+```
+
+먼저 확인만 한다. 아무것도 지우지 않는다.
+
+```bash
+~/ODO/deploy/loadgen/r2-delete.sh ~/loadtest-data/r2_keys.txt
+```
+
+`목록 N개 중 있음 N개`가 맞으면 지운다. 버킷 이름과 개수를 보여 주고 `yes`를 물어본다.
+
+```bash
+~/ODO/deploy/loadgen/r2-delete.sh ~/loadtest-data/r2_keys.txt --apply
+```
+
+- 끝에 `지운 뒤 버킷에 남은 목록의 키: 0개`와 `완료`가 나오면 된다. 확인 모드를 다시 돌리면 `있음 0개`다.
+- 한 줄이라도 `practice-videos/<숫자>/<UUID>` 모양이 아니면 아무것도 지우지 않고 멈춘다. 그때는 파일을 고치지 말고 `cleanup_prepare.sql` 결과를 다시 본다.
+- 이미 없는 키는 건너뛰므로 중간에 끊겨도 다시 돌리면 된다.
+- `AccessDenied`면 토큰 권한(Object Read & Write)과 대상 버킷을, `NoSuchBucket`이면 `R2_BUCKET`을 확인한다.
+
 ## 3. 끝나면 정리
 
 1. k6 요청별 CSV(`out/`)와 쿼리 통계 파일을 결과를 남길 곳으로 옮긴다(관측 세션이 정한다).
-2. 셸에서 비밀값을 지운다: `unset PGPASSWORD K6_OTEL_HTTP_EXPORTER_PASSWORD`
+2. 셸에서 비밀값을 지운다: `unset PGPASSWORD K6_OTEL_HTTP_EXPORTER_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY`
 3. EC2 → "인스턴스" → `odo-loadgen` → "인스턴스 상태" → "인스턴스 종료(삭제)". 디스크는 함께 지워진다(기본값 "종료 시 삭제"). `accounts.csv`도 함께 사라진다.
 4. 노드와 `odo-db` 보안 그룹에서 `loadgen, remove after test` 규칙 두 개를 지운다.
 
 `odo-loadgen-role`, `odo-loadgen-sg`, Traefik NodePort 고정은 남겨 둔다. 규칙이 없으면 30080과 5432는 닫혀 있다.
 
-측정 기간이 모두 끝나면 Grafana Cloud의 `odo-loadtest` 정책(토큰 `odo-loadtest-token`)을 지우고 비밀번호 관리자의 원본도 지운다.
+측정 기간이 모두 끝나면 Grafana Cloud의 `odo-loadtest` 정책(토큰 `odo-loadtest-token`)과 Cloudflare의 R2 토큰 `odo-loadtest-r2`를 지우고 비밀번호 관리자의 원본도 지운다.
