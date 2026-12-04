@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""analyze.py의 테스트. InternalDocs/Spec/13_LoadTest_spec.md의 "분석 스크립트" AN1~AN21.
+"""analyze.py의 테스트. InternalDocs/Spec/13_LoadTest_spec.md의 "분석 스크립트" AN1~AN22.
 
 실행: loadtest/k6에서 python3 -m unittest
 """
@@ -359,6 +359,16 @@ class VerdictTest(Base):
 
         self.assertEqual(only["requests"], 50)
         self.assertAlmostEqual(only["rps"], 5.0)
+
+    def test_an22_judged_window_without_requests_fails(self):
+        run = Run().delivery().req(("POST", "/api/auth/refresh"), 10)
+
+        for rule in ("steady", "peak", "limit"):
+            with self.subTest(rule):
+                empty = self.judge(run, rule)
+                self.assertEqual(empty["verdict"], "fail")
+                self.assertIn("판정할 요청이 없다", empty["reasons"])
+        self.assertEqual(self.judge(run, "record")["verdict"], "record")
 
 
 class CommandTest(Base):
