@@ -14,6 +14,7 @@
 // 맡으면 앞 단계가 바꾼 갱신 토큰을 몰라 로그인이 깨진다. 맨 위의 "use k6"는 mixed.js와 같다(xk6-sse 이슈 #90).
 
 import exec from 'k6/execution';
+import { SharedArray } from 'k6/data';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
 import { config, seconds } from './lib/config.js';
@@ -52,13 +53,21 @@ const pages = new Trend('odo_point_pages');
 
 // ---------- 데이터 ----------
 
-/** 큰 팀: 팀원이 points.bigTeamSize명 이상인 팀(seed.sql의 big_team_size). */
-function bigTeamIndexes() {
+/**
+ * 전체 팀을 훑는 목록은 SharedArray로 프로세스마다 한 번만 만든다. 가상 사용자마다 훑으면 teams를 읽을 때마다 팀 하나를 다시 풀어야
+ * 해서 측정 규모(13,510팀)에서는 가상 사용자를 만드는 데 오래 걸린다(13 spec의 "밤 측정").
+ */
+const bigTeamList = new SharedArray('bigTeams', () => {
 	const result = [];
 	for (let i = 0; i < teams.length; i++) {
 		if (teams[i].members.length >= config.points.bigTeamSize) result.push(i);
 	}
 	return result;
+});
+
+/** 큰 팀: 팀원이 points.bigTeamSize명 이상인 팀(seed.sql의 big_team_size). */
+function bigTeamIndexes() {
+	return Array.from({ length: bigTeamList.length }, (_, i) => bigTeamList[i]);
 }
 
 function sessionsOf(team) {
@@ -213,21 +222,24 @@ export function p2() {
 
 // ---------- P3 알림 팬아웃 ----------
 
-/** 팀원이 size명인 팀의 팀장. */
-function leadersOfSize(size) {
-	const result = [];
-	for (let t = 0; t < teams.length; t++) {
-		if (teams[t].members.length === size) result.push({ teamIndex: t, memberIndex: leaderIndex(teams[t]) });
-	}
-	return result;
-}
-
+/** 팀 크기마다 그 크기인 팀의 팀장. 한 번만 만든다. */
 const p3Leaders = {};
+if (POINT === 'P3') {
+	settings.sizes.forEach((size) => {
+		p3Leaders[size] = new SharedArray(`leaders_${size}`, () => {
+			const result = [];
+			for (let t = 0; t < teams.length; t++) {
+				const team = teams[t];
+				if (team.members.length === size) result.push({ teamIndex: t, memberIndex: leaderIndex(team) });
+			}
+			return result;
+		});
+	});
+}
 const p3Sessions = {};
 
 export function p3() {
 	const size = Number(exec.scenario.name.replace('size_', ''));
-	if (!p3Leaders[size]) p3Leaders[size] = leadersOfSize(size);
 	if (!p3Sessions[size]) {
 		const slot = slotOf(p3Leaders[size], `P3 팀 크기 ${size}`);
 		const team = teams[slot.teamIndex];
@@ -513,7 +525,7 @@ function scenarios() {
 		// 팀장 수 안에 있어야 계정이 겹치지 않는다. 그래서 가장 적은 크기(대개 큰 팀)의 팀장 수를 넘지 못한다
 		const vus = settings.vus;
 		settings.sizes.forEach((size) => {
-			const leaders = leadersOfSize(size).length;
+			const leaders = p3Leaders[size].length;
 			if (vus > leaders) {
 				throw new Error(`P3: 가상 사용자(${vus})가 팀원이 ${size}명인 팀의 팀장 수(${leaders})보다 많다. points.P3.vus를 줄인다`);
 			}
