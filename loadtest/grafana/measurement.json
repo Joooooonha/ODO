@@ -749,7 +749,24 @@
         "defaults": {
           "unit": "ms"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "1초 넘게 기다린 요청 수"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -786,14 +803,14 @@
             "type": "prometheus",
             "uid": "${prom}"
           },
-          "expr": "max(hikaricp_connections_acquire_max_milliseconds{job=\"odo\", instance=~\"$pod\"})",
-          "legendFormat": "1분 안의 최댓값",
+          "expr": "sum(increase(hikaricp_connections_acquire_milliseconds_count{job=\"odo\", instance=~\"$pod\"}[$__rate_interval])) - sum(increase(hikaricp_connections_acquire_milliseconds_bucket{job=\"odo\", instance=~\"$pod\", le=~\"1000(\\\\.0)?\"}[$__rate_interval]))",
+          "legendFormat": "1초 넘게 기다린 요청 수",
           "refId": "C",
           "interval": "2m"
         }
       ],
       "interval": "2m",
-      "description": "평균으로는 일부가 오래 기다리는 꼬리가 보이지 않는다. 기준선과 비교해 연결 대기로 느려졌는지 가른다"
+      "description": "평균으로는 일부가 오래 기다리는 꼬리가 보이지 않는다. 기준선과 비교해 연결 대기로 느려졌는지 가른다. 지표를 60초마다 보내 1분 사이의 봉우리를 놓칠 수 있어, 1초 넘게 기다린 요청 수(오른쪽 축)를 함께 본다. 분포의 칸에서 센 정확한 건수다. Grafana Cloud가 히스토그램의 최댓값을 넘기지 않아 최댓값 대신 쓴다(2026-12-04)"
     },
     {
       "id": 14,
@@ -1025,7 +1042,7 @@
             "type": "prometheus",
             "uid": "${prom}"
           },
-          "expr": "jvm_threads_live_threads{job=\"odo\", instance=~\"$pod\"}",
+          "expr": "jvm_threads_live{job=\"odo\", instance=~\"$pod\"}",
           "legendFormat": "{{instance}}",
           "refId": "A",
           "interval": "2m"
@@ -1082,7 +1099,7 @@
           },
           "statistic": "Average",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUUtilization"
         }
       ]
@@ -1123,7 +1140,7 @@
           },
           "statistic": "Maximum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "DatabaseConnections"
         }
       ]
@@ -1164,7 +1181,7 @@
           },
           "statistic": "Average",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "ReadLatency"
         },
         {
@@ -1182,7 +1199,7 @@
           },
           "statistic": "Average",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "WriteLatency"
         }
       ]
@@ -1223,7 +1240,7 @@
           },
           "statistic": "Minimum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "FreeableMemory"
         }
       ]
@@ -1277,7 +1294,7 @@
           },
           "statistic": "Minimum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUCreditBalance"
         },
         {
@@ -1295,7 +1312,7 @@
           },
           "statistic": "Maximum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUSurplusCreditBalance"
         }
       ]
@@ -1336,7 +1353,7 @@
           },
           "statistic": "Minimum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUCreditBalance"
         },
         {
@@ -1354,7 +1371,7 @@
           },
           "statistic": "Maximum",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUSurplusCreditBalance"
         }
       ]
@@ -1395,7 +1412,7 @@
           },
           "statistic": "Average",
           "period": "60",
-          "matchExact": true,
+          "matchExact": false,
           "label": "CPUUtilization"
         }
       ]
