@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Check } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
+import { NavLink } from '../app/NavLink';
 import { navHref, type NavSection } from '../app/navigation';
 import { useSession } from '../auth/session';
 import { Button } from '../ui/Button';
-import { ButtonLink } from '../ui/ButtonLink';
 import { GroupHeader } from '../ui/GroupHeader';
 import { ListRow } from '../ui/ListRow';
 import { LoadFailed } from '../ui/LoadFailed';
@@ -18,13 +18,13 @@ interface TeamSwitchPanelProps {
   currentTeamId: number | null;
   /** 지금 있는 화면이 속한 내비게이션 항목. 팀을 바꾸면 그 항목의 새 팀 화면으로 간다 */
   section: NavSection | null;
-  /** 팀을 골랐거나 "팀 만들기"를 눌러 시트나 팝오버를 닫을 때 */
+  /** 팀을 골랐거나 "팀 만들기"를 눌러 카드를 닫을 때 */
   onDone: () => void;
 }
 
 /**
- * 팀 바꾸기의 내용(휴대폰은 시트, PC는 팝오버가 같이 쓴다): 내 팀 목록, 대기 중인 입장 요청, "팀 만들기".
- * 02_TeamSpace_spec.md 화면 섹션의 "팀 바꾸기 시트", "지금 팀"
+ * 팀 목록 카드의 내용: 내 팀 목록, 대기 중인 입장 요청, "팀 만들기".
+ * 02_TeamSpace_spec.md 화면 섹션의 "팀 목록 카드", "지금 팀"
  */
 export function TeamSwitchPanel({ teams, currentTeamId, section, onDone }: TeamSwitchPanelProps) {
   const router = useRouter();
@@ -44,18 +44,19 @@ export function TeamSwitchPanel({ teams, currentTeamId, section, onDone }: TeamS
       {teams && (
         <div>
           {teams.map((team) => (
-            <ListRow
+            <button
               key={team.id}
-              title={team.name}
-              current={team.id === currentTeamId}
+              type="button"
+              className={styles.switchRow}
+              aria-current={team.id === currentTeamId ? 'true' : undefined}
               onClick={() => choose(team.id)}
-              trailing={
-                <span className={styles.switchTrailing}>
-                  {team.myRole === 'LEADER' && <StatusChip>팀장</StatusChip>}
-                  {team.id === currentTeamId && <Check data-testid="current-team-check" size={20} aria-hidden="true" />}
-                </span>
-              }
-            />
+            >
+              <span className={styles.switchName}>{team.name}</span>
+              {team.myRole === 'LEADER' && <StatusChip>팀장</StatusChip>}
+              {team.id === currentTeamId && (
+                <Check data-testid="current-team-check" size={20} aria-hidden="true" className={styles.switchCheck} />
+              )}
+            </button>
           ))}
         </div>
       )}
@@ -64,7 +65,7 @@ export function TeamSwitchPanel({ teams, currentTeamId, section, onDone }: TeamS
       ) : (
         requests.data &&
         requests.data.length > 0 && (
-          <div>
+          <div className={styles.switchRequests}>
             <GroupHeader level={3}>대기 중인 입장 요청</GroupHeader>
             {requests.data.map((request) => (
               <ListRow
@@ -86,9 +87,9 @@ export function TeamSwitchPanel({ teams, currentTeamId, section, onDone }: TeamS
           </div>
         )
       )}
-      <ButtonLink variant="secondary" href="/teams/new" block onClick={onDone}>
-        팀 만들기
-      </ButtonLink>
+      <NavLink href="/teams/new" className={styles.switchRow} data-create="" onClick={onDone}>
+        <Plus size={20} aria-hidden="true" />팀 만들기
+      </NavLink>
     </div>
   );
 }

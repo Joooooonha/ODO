@@ -112,12 +112,62 @@
 .switchPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
-.switchTrailing {
-  display: inline-flex;
+/* 팀 목록 카드의 행(팀, "팀 만들기") */
+.switchRow {
+  box-sizing: border-box;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--color-text);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .switchRow:hover {
+    background: var(--color-bg-subtle);
+  }
+}
+
+.switchRow:active {
+  background: var(--color-bg-pressed);
+}
+
+.switchRow[aria-current] {
+  background: var(--color-bg-subtle);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.switchRow[data-create] {
+  color: var(--color-text-secondary);
+  font-weight: var(--text-body-strong-weight);
+}
+
+.switchName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.switchCheck {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.switchRequests {
+  padding-inline: var(--space-2);
 }

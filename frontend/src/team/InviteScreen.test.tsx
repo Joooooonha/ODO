@@ -164,7 +164,9 @@ describe('이미 팀원(MEMBER)', () => {
     fireEvent.click(go);
     await waitFor(() => expect(router.state.location.pathname).toBe('/teams/9'));
     const slot = await screen.findByTestId('team-switch-slot');
-    expect(await within(slot).findByRole('button', { name: '팀 바꾸기, 지금 브레이킹 크루' })).toBeInTheDocument();
+    expect(
+      await within(slot).findByRole('button', { name: '팀 스페이스 브레이킹 크루, 팀 바꾸기' }),
+    ).toBeInTheDocument();
   });
 });
 

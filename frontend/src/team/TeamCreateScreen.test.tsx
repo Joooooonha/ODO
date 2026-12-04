@@ -70,7 +70,7 @@ describe('팀 만들기', () => {
     submit();
     await screen.findByTestId('screen-team');
     const slot = await screen.findByTestId('team-switch-slot');
-    expect(await within(slot).findByRole('button', { name: '팀 바꾸기, 지금 블랙홀' })).toBeInTheDocument();
+    expect(await within(slot).findByRole('button', { name: '팀 스페이스 블랙홀, 팀 바꾸기' })).toBeInTheDocument();
   });
 
   it('선택 칸을 비우면 null로 보낸다', async () => {

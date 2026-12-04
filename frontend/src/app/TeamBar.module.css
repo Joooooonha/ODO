@@ -1,6 +1,6 @@
-/* 높이 56px + 위쪽 safe-area. 화면 맨 위에 고정한다(DESIGN.md 6번 "상단 바") */
+/* 맨 위에서는 76px, 스크롤하면 56px(+ 위쪽 safe-area). 화면 맨 위에 고정한다(DESIGN.md 6번 "상단 바") */
 .spacer {
-  height: calc(var(--nav-height) + env(safe-area-inset-top));
+  height: calc(var(--team-bar-height) + env(safe-area-inset-top));
 }
 
 .bar {
@@ -10,11 +10,13 @@
   left: 0;
   z-index: 5;
   box-sizing: border-box;
-  height: calc(var(--nav-height) + env(safe-area-inset-top));
+  height: calc(var(--team-bar-height) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   border-bottom: 1px solid transparent;
   background: var(--color-bg);
-  transition: border-color var(--duration-fast) var(--ease-out);
+  transition:
+    height var(--duration-base) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 [data-background='gray'] .bar {
@@ -22,7 +24,13 @@
 }
 
 .bar[data-scrolled] {
+  height: calc(var(--nav-height) + env(safe-area-inset-top));
   border-bottom-color: var(--color-border);
+}
+
+/* 팀 목록 카드가 열린 동안에는 선을 숨긴다 */
+.bar[data-scrolled]:has([data-popup-open]) {
+  border-bottom-color: transparent;
 }
 
 .inner {

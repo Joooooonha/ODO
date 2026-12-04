@@ -30,6 +30,7 @@
   --color-on-video: #ffffff;
   --color-video-scrim: rgba(0, 0, 0, 0.5);
   --color-overlay: rgba(0, 0, 0, 0.5);
+  --color-overlay-soft: rgba(0, 0, 0, 0.32);
   --color-focus: #111111;
 
   /* 2번 외부 브랜드 색 */
@@ -129,6 +130,8 @@
   /* 6번 내비게이션, 7번 휴대폰과 PC 대응의 크기 */
   --nav-height: 56px;
   --top-bar-team-slot-width: 200px;
+  /* 팀 바꾸기 상자가 있는 휴대폰 상단 바의 맨 위 높이. 글자를 키우면 같이 커진다 */
+  --team-bar-height: max(76px, calc(2.6rem + 24px));
   --layout-content-width: 640px;
   --layout-wide-width: 1200px;
   --layout-comment-column-width: 380px;

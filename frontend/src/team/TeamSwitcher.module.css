@@ -1,0 +1,193 @@
+/* DESIGN.md 6번 "팀 바꾸기 자리", "팀 목록 카드" */
+
+/* 닫힌 상자와 카드 머리글. 크기와 안쪽 여백이 같아 열릴 때 글자가 움직이지 않는다 */
+.box,
+.header {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 44px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  /* 스크롤로 한 줄 상자가 될 때 상단 바의 높이와 같이 줄어든다 */
+  transition: min-height var(--duration-base) var(--ease-out);
+}
+
+/* 회색 바탕 화면의 휴대폰 상단 바에서는 흰색 */
+:global([data-background='gray']) .box:not([data-size='top']) {
+  background: var(--color-bg);
+}
+
+.box:active,
+:global([data-background='gray']) .box:not([data-size='top']):active {
+  background: var(--color-bg-pressed);
+}
+
+.header {
+  flex: none;
+  width: 100%;
+  background: transparent;
+}
+
+.header:active {
+  background: var(--color-bg-pressed);
+}
+
+[data-size='large']:is(.box, .header) {
+  min-height: 60px;
+}
+
+[data-size='compact']:is(.box, .header) {
+  min-height: 44px;
+}
+
+[data-size='top']:is(.box, .header) {
+  min-height: 48px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--color-text-secondary);
+  font-size: var(--text-micro-size);
+  line-height: var(--text-micro-line-height);
+  font-weight: var(--text-micro-weight);
+}
+
+.eyebrow[hidden] {
+  display: none;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-title-3-size);
+  line-height: var(--text-title-3-line-height);
+  font-weight: var(--text-title-3-weight);
+}
+
+[data-size='large'] .name {
+  font-size: var(--text-title-2-size);
+  line-height: var(--text-title-2-line-height);
+  font-weight: var(--text-title-2-weight);
+  letter-spacing: var(--text-title-2-tracking);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-tertiary);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.header .chevron {
+  transform: rotate(180deg);
+}
+
+.card[data-starting-style] .header .chevron,
+.card[data-ending-style] .header .chevron {
+  transform: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: var(--color-overlay-soft);
+  /* 뒤 화면이 손가락으로 밀리지 않게 한다 */
+  touch-action: none;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+/*
+ * 카드가 있는 동안에는 휠, 트랙패드, 방향키로도 뒤 화면이 스크롤되지 않는다. 스크롤되면 상단 바가 줄며 머리글 모양이 바뀐다.
+ * 스크롤 위치는 그대로 두고, 스크롤바 자리를 남겨 화면이 좌우로 밀리지 않게 한다
+ */
+:global(:root):has(.card) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.positioner {
+  z-index: 20;
+}
+
+.card {
+  --card-width: min(360px, calc(100vw - var(--page-gutter) * 2));
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--card-width);
+  max-height: min(80dvh, var(--available-height));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+  transition:
+    width var(--duration-base) var(--ease-out),
+    border-radius var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.card[data-size='top'] {
+  --card-width: 272px;
+}
+
+/* 열리기 전과 닫힌 뒤의 모습은 상자와 같다 */
+.card[data-starting-style],
+.card[data-ending-style] {
+  width: var(--anchor-width);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.card[data-size='top'][data-starting-style],
+.card[data-size='top'][data-ending-style] {
+  background: var(--color-bg-subtle);
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  transition:
+    grid-template-rows var(--duration-base) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out);
+}
+
+.card[data-starting-style] .fold,
+.card[data-ending-style] .fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
