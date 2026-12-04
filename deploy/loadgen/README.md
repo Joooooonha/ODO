@@ -44,6 +44,19 @@ sudo kubectl -n kube-system get svc traefik
 
 `PORT(S)`에 `80:30080/TCP`가 보이면 된다.
 
+### Grafana Cloud 토큰 `odo-loadtest-token`
+
+k6가 Grafana Cloud로 지표를 보낼 때 쓰는 토큰이다. 앱 토큰(`odo-monitoring-token`)과 나눠, 부하 머신 쪽이 노출되면 앱을 건드리지 않고 이것만 지운다. 권한은 지표 쓰기 하나뿐이다.
+
+grafana.com에 로그인 → 포털(My Account) → 왼쪽 "Security" → "Access Policies" → "Create access policy"
+
+1. Display name: `odo-loadtest`, Realm: 측정 스택(`breezyvicuna146`)
+2. Scopes: `metrics`의 **Write**만 체크 → "Create"
+3. 만든 정책의 "Add token" → Token name: `odo-loadtest-token`, Expiration: 측정 기간에 맞춰(예: 30일) → "Create"
+4. 나온 토큰을 바로 비밀번호 관리자에 넣는다. 화면을 닫으면 다시 볼 수 없다. 채팅이나 화면 캡처에 남기지 않는다
+
+보낼 곳과 사용자 이름(비밀값 아님)은 포털 → 스택 → "OpenTelemetry" 카드의 "Configure"에 있다. "Instance ID"와 "OTLP Endpoint"(`https://<호스트>/otlp`)를 적어 둔다. 앱의 `ODO_OTLP_ENDPOINT`와 같은 주소다.
+
 ## 2. 측정할 때마다
 
 ### 보안 그룹 규칙 더하기
@@ -174,6 +187,37 @@ printf '"use k6 = 2.3.0";\nimport sse from "k6/x/sse";\nexport default function 
 k6 inspect /tmp/sse-check.js > /dev/null && echo "SSE 확장 준비됨"
 ```
 
+### k6 지표 보내기 설정
+
+`run.sh ... --out opentelemetry`가 이 환경 변수를 읽어 Grafana Cloud로 보낸다. 셸을 새로 열 때마다 다시 넣는다. `<...>`는 위에서 적어 둔 값으로 바꾼다.
+
+```bash
+export K6_OTEL_EXPORTER_PROTOCOL=http/protobuf K6_OTEL_HTTP_EXPORTER_ENDPOINT='<OTLP 호스트>' K6_OTEL_HTTP_EXPORTER_URL_PATH=/otlp/v1/metrics K6_OTEL_HTTP_EXPORTER_USERNAME='<Instance ID>' K6_OTEL_EXPORT_INTERVAL=60s K6_OTEL_METRIC_PREFIX=k6_ K6_OTEL_SERVICE_NAME=k6
+```
+
+- `<OTLP 호스트>`는 `https://`와 `/otlp`를 뺀 부분이다(예: `otlp-gateway-prod-....grafana.net`).
+- `K6_OTEL_METRIC_PREFIX=k6_`를 빠뜨리면 지표가 `http_reqs_total`처럼 접두사 없이 들어가 대시보드 8번이 빈다. k6는 접두사를 기본으로 붙이지 않는다.
+- 간격 60초는 13 spec의 규칙이다(기본 10초면 시계열 하나를 6개로 센다).
+
+토큰은 물어보면 붙여 넣고 Enter를 누른다. k6가 사용자 이름과 합쳐 `Basic` 인증 헤더를 만든다.
+
+```bash
+read -rsp 'Grafana 토큰(odo-loadtest-token): ' K6_OTEL_HTTP_EXPORTER_PASSWORD; echo; export K6_OTEL_HTTP_EXPORTER_PASSWORD
+```
+
+측정 데이터 없이 1분 동안 화면 주소에 요청을 보내 지표가 들어가는지 확인한다.
+
+```bash
+printf 'import http from "k6/http";\nimport { sleep } from "k6";\nexport const options = { vus: 1, duration: "70s" };\nexport default function () { http.get("http://odostudio.site:30080/"); sleep(1); }\n' > /tmp/otel-check.js
+```
+
+```bash
+k6 run --out opentelemetry /tmp/otel-check.js
+```
+
+- 끝에 `level=error`나 `failed to upload metrics`가 없어야 한다. `401`이면 Instance ID나 토큰을, `404`면 호스트와 경로를 확인한다.
+- 1~2분 뒤 Grafana → Explore → 지표 데이터 소스에서 `k6_http_reqs_total{job="k6"}`가 보이면 된다.
+
 ### 측정 파일 위치
 
 | 무엇 | 위치 |
@@ -191,8 +235,10 @@ sudo sed -i '/[[:space:]]odostudio\.site$/d' /etc/hosts
 ## 3. 끝나면 정리
 
 1. k6 요청별 CSV(`out/`)와 쿼리 통계 파일을 결과를 남길 곳으로 옮긴다(관측 세션이 정한다).
-2. 셸에서 비밀번호를 지운다: `unset PGPASSWORD`
+2. 셸에서 비밀값을 지운다: `unset PGPASSWORD K6_OTEL_HTTP_EXPORTER_PASSWORD`
 3. EC2 → "인스턴스" → `odo-loadgen` → "인스턴스 상태" → "인스턴스 종료(삭제)". 디스크는 함께 지워진다(기본값 "종료 시 삭제"). `accounts.csv`도 함께 사라진다.
 4. 노드와 `odo-db` 보안 그룹에서 `loadgen, remove after test` 규칙 두 개를 지운다.
 
 `odo-loadgen-role`, `odo-loadgen-sg`, Traefik NodePort 고정은 남겨 둔다. 규칙이 없으면 30080과 5432는 닫혀 있다.
+
+측정 기간이 모두 끝나면 Grafana Cloud의 `odo-loadtest` 정책(토큰 `odo-loadtest-token`)을 지우고 비밀번호 관리자의 원본도 지운다.
