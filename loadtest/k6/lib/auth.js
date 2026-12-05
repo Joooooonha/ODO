@@ -52,6 +52,7 @@ export function login(session) {
 	const every = config.auth?.refreshEverySeconds;
 	const lifetime = every ? every : body.expiresIn - before;
 	session.renewAt = Date.now() + lifetime * 1000;
+	session.expiresAt = Date.now() + body.expiresIn * 1000;
 	logins.add(1);
 	if (session.loggedInOnce) relogins.add(1);
 	session.loggedInOnce = true;

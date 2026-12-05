@@ -1,6 +1,6 @@
 "use k6 = 2.3.0";
 // 지점별 측정. InternalDocs/Spec/13_LoadTest_spec.md의 "지점별 시나리오"와 "지점별 측정 스크립트".
-// POINT 환경 변수로 지점 하나를 고른다(P1, P1T, P2, P3, P4, P5, P6, P7, C1). 숫자는 설정 파일의 points.<지점>에 둔다. 혼합 부하는 깔지 않는다.
+// POINT 환경 변수로 지점 하나를 고른다(P1, P1T, P2, P3, P4, P5, P6, P7, P8, C1). 숫자는 설정 파일의 points.<지점>에 둔다. 혼합 부하는 깔지 않는다.
 // - P1 핫 영상: 큰 팀원 N명이 10초마다 같은 영상에 재생 수와 시청 확인을 동시에 보낸다. 단계 전후의 playCount로 정확성을 본다.
 // - P1T 핫 영상 한계 TPS: 팀원마다 가상 사용자 하나가 같은 영상에 재생 수와 시청 확인을 보내고, 목표 RPS를 계단으로 올린다
 //   (13 spec "P1 한계 TPS 측정").
@@ -11,6 +11,8 @@
 // - P7 한 번씩: 작은 파일 20건 업로드, 알림이 많은 계정의 목록 끝까지.
 // - P4 연결 수: 단계마다 연결을 더 열어 끝까지 들고, 연결된 팀의 팀장이 일정을 만들어 알림을 일정한 비율로 보낸다.
 // - P5 재연결 몰림: 연결을 들고 알림을 만드는 동안 측정하는 사람이 파드를 다시 시작한다. 다시 붙는 시간과 실패를 남긴다.
+// - P8 알림 만들기와 실시간 전달: 보통 크기의 여러 팀에서 팀원이 연결을 들고, 팀장들의 일정 만들기를 번갈아 목표 RPS까지 계단으로
+//   올린다. STREAM=off면 연결 없이 만들기만 한다(13 spec "P8 알림 만들기와 실시간 전달").
 // - C1 여러 서버 정합성: 연결, 일정 동시 만들기, 투표 몰림(P6과 같은 함수)을 함께 돈다. 파드 2개와 줄이기는 측정하는 사람이 한다.
 // 한 가상 사용자가 여러 계정(팀원 전원)을 맡는 지점(P1, P6)은 단계를 가상 사용자 하나 안에서 차례로 돈다. 단계마다 다른 가상 사용자가
 // 맡으면 앞 단계가 바꾼 갱신 토큰을 몰라 로그인이 깨진다. 맨 위의 "use k6"는 mixed.js와 같다(xk6-sse 이슈 #90).
@@ -28,12 +30,17 @@ import { holdConnection } from './lib/stream.js';
 
 const POINT = __ENV.POINT;
 const CONNECTION_POINTS = ['P4', 'P5', 'C1'];
-const POINTS = ['P1', 'P1T', 'P2', 'P3', 'P6', 'P7', ...CONNECTION_POINTS];
+const POINTS = ['P1', 'P1T', 'P2', 'P3', 'P6', 'P7', 'P8', ...CONNECTION_POINTS];
 if (!POINTS.includes(POINT)) {
 	throw new Error(`POINT는 ${POINTS.join(', ')} 중 하나다: ${POINT}`);
 }
 const settings = config.points[POINT];
 const RUN = Number(__ENV.RUN ?? '1');
+/** P8: 'off'면 실시간 연결 없이 만들기만 한다(실행 A). */
+const STREAM = __ENV.STREAM ?? 'on';
+if (!['on', 'off'].includes(STREAM)) {
+	throw new Error(`STREAM은 on이나 off다: ${STREAM}`);
+}
 
 /** 정확성이 어긋난 횟수(P1 재생 수, P2 영상 수, P6 정원, P7 알림 수). 합격 조건이 0이다. */
 const mismatch = new Counter('odo_point_mismatch');
@@ -545,6 +552,119 @@ export function p7Notifications() {
 	}
 }
 
+// ---------- P8 알림 만들기와 실시간 전달 ----------
+// 13 spec의 "P8 알림 만들기와 실시간 전달". 설정한 크기의 팀을 팀 ID 순으로 정한 수만큼 고르고, 크기들이 고르게 섞이도록 번갈아 놓는다.
+// 팀장은 만들기만 하고, 팀장이 아닌 팀원 전원이 연결을 든다. 도착률 실행기는 어느 가상 사용자가 어느 반복을 맡을지 정하지 않으므로,
+// 갱신 토큰이 바뀌는 팀장의 로그인은 setup에서 한 번만 하고 접근 토큰을 나눠 쓴다(실행이 토큰 만료 전에 끝나야 한다).
+
+const p8TeamList = POINT !== 'P8' ? null : new SharedArray('p8Teams', () => {
+	const bySize = settings.teams.map(({ size, count }) => {
+		const found = [];
+		for (let t = 0; t < teams.length && found.length < count; t++) {
+			if (teams[t].members.length === size) found.push(t);
+		}
+		if (found.length < count) throw new Error(`P8: 팀원이 ${size}명인 팀이 ${count}개보다 적다(${found.length}개)`);
+		return found.map((teamIndex, i) => ({ teamIndex, order: (i + 0.5) / count }));
+	});
+	return bySize.flat().sort((a, b) => a.order - b.order || a.teamIndex - b.teamIndex).map((entry) => entry.teamIndex);
+});
+
+/** 연결 목록: 고른 팀의 팀장이 아닌 팀원. */
+const p8Streams = POINT !== 'P8' ? null : new SharedArray('p8Streams', () => {
+	const result = [];
+	for (let i = 0; i < p8TeamList.length; i++) {
+		const teamIndex = p8TeamList[i];
+		teams[teamIndex].members.forEach((member, memberIndex) => {
+			if (member.role !== 'LEADER') result.push({ teamIndex, memberIndex });
+		});
+	}
+	return result;
+});
+
+/** 만들기를 시작하는 때(측정 시작부터 초). 연결이 있으면 다 열고 쉰 뒤다. */
+function p8LoadOffset() {
+	return STREAM === 'on' ? settings.rampSeconds + settings.idleSeconds : 0;
+}
+
+function p8LoadSeconds() {
+	return settings.levels.length * (seconds(settings.ramp) + seconds(settings.hold));
+}
+
+function p8Stages() {
+	return settings.levels.flatMap((rate) => [{ duration: settings.ramp, target: rate }, { duration: settings.hold, target: rate }]);
+}
+
+/** 지금의 단계 태그. 만들기 전은 connect다. */
+function p8Step(t0) {
+	const elapsed = (Date.now() - t0) / 1000 - p8LoadOffset();
+	if (elapsed < 0) return 'connect';
+	const k = Math.min(Math.floor(elapsed / (seconds(settings.ramp) + seconds(settings.hold))), settings.levels.length - 1);
+	return `rate=${settings.levels[k]}`;
+}
+
+function p8Scenarios() {
+	const offset = p8LoadOffset();
+	const total = offset + p8LoadSeconds();
+	const result = {
+		create: {
+			executor: 'ramping-arrival-rate', startTime: `${offset}s`, timeUnit: '1s', startRate: 0, stages: p8Stages(),
+			preAllocatedVUs: settings.vus, maxVUs: settings.vus, gracefulStop: '30s', exec: 'p8Create',
+		},
+	};
+	if (STREAM === 'on') {
+		result.connections = {
+			executor: 'per-vu-iterations', vus: p8Streams.length, iterations: 1, maxDuration: `${Math.ceil(total) + 30}s`,
+			gracefulStop: '5s', exec: 'p8Connection',
+		};
+	}
+	return result;
+}
+
+/** 팀장 전원을 한 번 로그인한다. */
+function p8Setup(t0) {
+	const leaders = [];
+	for (let i = 0; i < p8TeamList.length; i++) {
+		const team = teams[p8TeamList[i]];
+		const leader = team.members[leaderIndex(team)];
+		const session = newSession(leader.accountId, leader.refreshToken);
+		if (!ensureLoggedIn(session)) throw new Error(`P8: 팀장 ${leader.accountId}이 로그인하지 못했다`);
+		leaders.push({ teamId: team.id, accessToken: session.accessToken, expiresAt: session.expiresAt });
+	}
+	const start = Date.now();
+	const end = start + (p8LoadOffset() + p8LoadSeconds()) * 1000;
+	const earliest = Math.min(...leaders.map((leader) => leader.expiresAt)) - 30 * 1000;
+	if (end > earliest) {
+		throw new Error(`P8: 실행이 팀장의 접근 토큰보다 길다(${Math.ceil((end - earliest) / 1000)}초 초과)`);
+	}
+	console.log(`P8 STREAM=${STREAM} 팀 ${p8TeamList.length}개, 연결 ${STREAM === 'on' ? p8Streams.length : 0}개, `
+		+ `로그인에 ${((start - t0) / 1000).toFixed(1)}초`);
+	console.log(`P8 loadStart=${start + p8LoadOffset() * 1000}`);
+	return { t0: start, leaders };
+}
+
+export function p8Create(data) {
+	const leader = data.leaders[exec.scenario.iterationInTest % data.leaders.length];
+	setStep(p8Step(data.t0));
+	const session = { accessToken: leader.accessToken };
+	request(session, 'POST', NAMES.schedules, `/api/teams/${leader.teamId}/schedules`, scheduleBody('P8 측정 일정'), 201);
+}
+
+export function p8Connection(data) {
+	const index = exec.scenario.iterationInTest;
+	const slot = p8Streams[index];
+	const member = teams[slot.teamIndex].members[slot.memberIndex];
+	const state = { session: newSession(member.accountId, member.refreshToken), lastSeq: null, closedAt: null };
+	sleep(settings.rampSeconds * (index / p8Streams.length));
+	const endAt = data.t0 + (p8LoadOffset() + p8LoadSeconds()) * 1000;
+	const tags = () => ({ step: p8Step(data.t0) });
+	while (Date.now() < endAt) {
+		holdConnection(state.session, state, tags);
+		const left = (endAt - Date.now()) / 1000;
+		if (left <= 0) break;
+		sleep(Math.min(reconnectWait(), left));
+	}
+}
+
 // ---------- 시나리오 ----------
 
 /** P4, P5, C1: 단계마다 연결 시나리오 하나(앞 단계의 연결은 끝까지 든다)와 만들기 시나리오 하나. C1은 투표를 더한다. */
@@ -578,6 +698,7 @@ function connectionScenarios() {
 
 function scenarios() {
 	if (CONNECTION_POINTS.includes(POINT)) return connectionScenarios();
+	if (POINT === 'P8') return p8Scenarios();
 	if (POINT === 'P1') {
 		return { p1: { executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '6h', exec: 'p1' } };
 	}
@@ -633,6 +754,8 @@ function scenarios() {
  */
 function thresholds() {
 	if (POINT === 'P4') return { odo_stream_gaps: ['count==0'] };
+	// 무너지는 단계까지 올리므로 응답 코드는 합격 조건으로 두지 않는다. 단계별 판정은 p8.sh의 표로 한다
+	if (POINT === 'P8') return { odo_stream_gaps: ['count==0'], odo_stream_resets: ['count==0'] };
 	if (POINT === 'P5') return { odo_stream_gaps: ['count==0'], odo_stream_resets: ['count==0'] };
 	if (POINT === 'C1') return { odo_stream_gaps: ['count==0'], odo_point_mismatch: ['count==0'], odo_point_late: ['count==0'] };
 	return {
@@ -648,7 +771,7 @@ function largestBatch() {
 	const big = bigTeamIndexes();
 	const bigSize = big.length > 0 ? teams[big[0]].members.length : 1;
 	if (POINT === 'P1') return 2 * Math.max(...settings.steps.map((step) => step.n));
-	if (POINT === 'P1T') return 2;
+	if (POINT === 'P1T' || POINT === 'P8') return 2;
 	if (POINT === 'P6') {
 		const most = Math.max(...settings.steps.map((step) => Math.ceil(step.schedules / Math.max(big.length, 1))));
 		return bigSize * most;
@@ -666,6 +789,8 @@ export const options = {
 	thresholds: thresholds(),
 	systemTags: ['status', 'method', 'name', 'scenario', 'expected_response', 'check', 'error_code'],
 	tags: { point: POINT },
+	// P8은 setup에서 팀장 수백 명을 차례로 로그인한다
+	setupTimeout: '3m',
 	// 배치를 나누지 않고 한 번에 보낸다(13 spec의 검증 K8과 같은 이유)
 	batchPerHost: 0,
 	batch: largestBatch(),
@@ -675,6 +800,7 @@ export const options = {
 export function setup() {
 	const startedAt = new Date().toISOString();
 	console.log(`${POINT} since=${startedAt} RUN=${RUN}`);
+	if (POINT === 'P8') return p8Setup(Date.now());
 	const firstRoundDelay = (POINT === 'C1' ? settings.vote.firstRoundDelaySeconds : settings.firstRoundDelaySeconds) ?? 15;
 	const p1tData = POINT === 'P1T' ? p1tBefore() : undefined;
 	return { t0: Date.now(), startAt: Date.now() + firstRoundDelay * 1000, p1t: p1tData };

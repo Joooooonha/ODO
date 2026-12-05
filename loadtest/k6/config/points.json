@@ -82,6 +82,25 @@
         { "name": "동시 일정 10개", "rule": "record", "from": "5m55s", "to": "8m50s" },
         { "name": "동시 일정 50개", "rule": "record", "from": "8m55s", "to": "12m" }
       ]
+    },
+    "P8": {
+      "teams": [{ "size": 10, "count": 148 }, { "size": 15, "count": 119 }],
+      "rampSeconds": 180,
+      "idleSeconds": 60,
+      "levels": [5, 10, 20, 30, 45, 60],
+      "ramp": "10s",
+      "hold": "1m50s",
+      "vus": 300,
+      "reconnectJitterSeconds": 2,
+      "windows": [
+        { "name": "만들기 5 RPS", "rule": "record", "from": "30s", "to": "2m" },
+        { "name": "만들기 10 RPS", "rule": "record", "from": "2m30s", "to": "4m" },
+        { "name": "만들기 20 RPS", "rule": "record", "from": "4m30s", "to": "6m" },
+        { "name": "만들기 30 RPS", "rule": "record", "from": "6m30s", "to": "8m" },
+        { "name": "만들기 45 RPS", "rule": "record", "from": "8m30s", "to": "10m" },
+        { "name": "만들기 60 RPS", "rule": "record", "from": "10m30s", "to": "12m" },
+        { "name": "실행 전체", "rule": "record", "from": "0s", "to": "13m" }
+      ]
     }
   }
 }
