@@ -1,7 +1,9 @@
 "use k6 = 2.3.0";
 // 지점별 측정. InternalDocs/Spec/13_LoadTest_spec.md의 "지점별 시나리오"와 "지점별 측정 스크립트".
-// POINT 환경 변수로 지점 하나를 고른다(P1, P2, P3, P4, P5, P6, P7, C1). 숫자는 설정 파일의 points.<지점>에 둔다. 혼합 부하는 깔지 않는다.
+// POINT 환경 변수로 지점 하나를 고른다(P1, P1T, P2, P3, P4, P5, P6, P7, C1). 숫자는 설정 파일의 points.<지점>에 둔다. 혼합 부하는 깔지 않는다.
 // - P1 핫 영상: 큰 팀원 N명이 10초마다 같은 영상에 재생 수와 시청 확인을 동시에 보낸다. 단계 전후의 playCount로 정확성을 본다.
+// - P1T 핫 영상 한계 TPS: 팀원마다 가상 사용자 하나가 같은 영상에 재생 수와 시청 확인을 보내고, 목표 RPS를 계단으로 올린다
+//   (13 spec "P1 한계 TPS 측정").
 // - P2 영상 목록: 영상이 많은 공연의 목록을 커서를 따라 끝까지 넘기고, 날짜 범위를 바꿔 한 번 더 넘긴다. 반복마다 첫 화면을 한 번 부른다
 //   (보지 않은 영상이 공연의 영상 수만큼 커지는 경우, 01_Home_spec.md의 "개수 상한").
 // - P3 알림 팬아웃: 팀 크기별 팀장이 일정 5개를 동시에 만든다. 순번 확인은 측정 뒤 points_check.sql로 한다(since는 시작할 때 출력).
@@ -26,7 +28,7 @@ import { holdConnection } from './lib/stream.js';
 
 const POINT = __ENV.POINT;
 const CONNECTION_POINTS = ['P4', 'P5', 'C1'];
-const POINTS = ['P1', 'P2', 'P3', 'P6', 'P7', ...CONNECTION_POINTS];
+const POINTS = ['P1', 'P1T', 'P2', 'P3', 'P6', 'P7', ...CONNECTION_POINTS];
 if (!POINTS.includes(POINT)) {
 	throw new Error(`POINT는 ${POINTS.join(', ')} 중 하나다: ${POINT}`);
 }
@@ -44,6 +46,9 @@ const late = new Counter('odo_point_late');
 
 /** P1: 한 주기가 intervalSeconds를 넘긴 횟수. 무효로 만들지 않고 결과에 함께 보인다(느려진 것 자체가 결과다). */
 const overrun = new Counter('odo_point_overrun');
+
+/** P1T: 204를 받은 재생 요청 수. 끝의 늘어난 재생 수와 같아야 한다. */
+const plays = new Counter('odo_p1t_plays');
 
 /** 늦었다고 보는 허용 오차. */
 const LATE_TOLERANCE_MS = 1000;
@@ -159,6 +164,71 @@ export function p1() {
 		if (!ok) mismatch.add(1);
 		console.log(`P1 N=${step.n} 영상 ${videoId}: 보낸 재생 수 ${played}, 늘어난 재생 수 ${after - before}`);
 	});
+}
+
+// ---------- P1T 핫 영상 한계 TPS ----------
+
+/** 큰 팀의 같은 영상 하나. 팀원 앞의 vus명이 가상 사용자 하나씩이고, 그다음 한 명이 앞뒤의 재생 수를 확인한다. */
+function p1tPlan() {
+	const big = bigTeamIndexes();
+	if (big.length === 0) throw new Error('P1T: 큰 팀이 없다(points.bigTeamSize)');
+	const team = teams[big[0]];
+	if (settings.vus >= team.members.length) {
+		throw new Error(`P1T: 가상 사용자(${settings.vus})와 확인용 계정 하나가 큰 팀 인원(${team.members.length})보다 많다`);
+	}
+	// 몰림 P1이 영상 목록의 앞에서부터 쓰므로 끝에서부터 쓴다
+	const videos = team.performances.flatMap((performance) => performance.videos);
+	if (!(RUN >= 1 && RUN <= videos.length)) {
+		throw new Error(`P1T: RUN ${RUN}에 쓸 영상이 없다(큰 팀의 영상 ${videos.length}개)`);
+	}
+	return { members: team.members, videoId: videos[videos.length - RUN] };
+}
+
+/** 계단. 설정은 목표 RPS이고, 반복 하나가 요청 2건이라 반복의 초당 시작 수는 RPS ÷ 2다. */
+function p1tStages() {
+	const target = (rps) => {
+		if (rps % 2 !== 0) throw new Error(`P1T: RPS는 짝수다(반복 하나가 요청 2건): ${rps}`);
+		return rps / 2;
+	};
+	const step = (rps, ramp, hold) => [{ duration: ramp, target: target(rps) }, { duration: hold, target: target(rps) }];
+	const { warmup, ramp, hold, levels } = settings;
+	return [...step(warmup.rps, warmup.ramp, warmup.hold), ...levels.flatMap((rps) => step(rps, ramp, hold))];
+}
+
+/** 이 가상 사용자의 계정과 영상. 갱신 토큰이 쓸 때마다 바뀌므로 가상 사용자마다 계정 하나를 끝까지 쓴다. */
+let p1tMine = null;
+
+export function p1t() {
+	if (!p1tMine) {
+		const index = exec.vu.idInTest - 1;
+		if (index >= settings.vus) exec.test.abort(`P1T: 가상 사용자 ${exec.vu.idInTest}번에게 줄 계정이 없다`);
+		const { members, videoId } = p1tPlan();
+		p1tMine = { session: newSession(members[index].accountId, members[index].refreshToken), videoId };
+	}
+	const { session, videoId } = p1tMine;
+	if (!ensureLoggedIn(session)) return;
+	const [played] = batchMixed([
+		{ session, method: 'POST', name: NAMES.play, path: `/api/practice-videos/${videoId}/plays`, expected: 204 },
+		{ session, method: 'PUT', name: NAMES.view, path: `/api/practice-videos/${videoId}/views/me`, expected: 204 },
+	]);
+	if (played.status === 204) plays.add(1);
+}
+
+/** 부하 전의 재생 수. 확인용 계정은 부하에 쓰지 않는다. */
+function p1tBefore() {
+	const { members, videoId } = p1tPlan();
+	const checker = members[settings.vus];
+	const session = newSession(checker.accountId, checker.refreshToken);
+	const before = ensureLoggedIn(session) ? playCount(session, videoId) : undefined;
+	if (before === undefined) throw new Error(`P1T: 확인용 계정 ${checker.accountId}가 영상 ${videoId}의 재생 수를 읽지 못했다`);
+	console.log(`P1T 영상 ${videoId}: 시작 재생 수 ${before}, 확인용 계정 ${checker.accountId}`);
+	return { videoId, before, session };
+}
+
+function p1tAfter({ videoId, before, session }) {
+	const after = ensureLoggedIn(session) ? playCount(session, videoId) : undefined;
+	console.log(`P1T 영상 ${videoId}: 시작 재생 수 ${before}, 끝 재생 수 ${after}, 늘어난 재생 수 ${after - before}`
+		+ '(odo_p1t_plays와 같아야 한다)');
 }
 
 // ---------- P2 영상 목록 ----------
@@ -511,6 +581,15 @@ function scenarios() {
 	if (POINT === 'P1') {
 		return { p1: { executor: 'per-vu-iterations', vus: 1, iterations: 1, maxDuration: '6h', exec: 'p1' } };
 	}
+	if (POINT === 'P1T') {
+		p1tPlan();
+		return {
+			p1t: {
+				executor: 'ramping-arrival-rate', timeUnit: '1s', startRate: 0, stages: p1tStages(),
+				preAllocatedVUs: settings.vus, maxVUs: settings.vus, gracefulStop: '30s', exec: 'p1t',
+			},
+		};
+	}
 	if (POINT === 'P2') {
 		const most = Math.max(...settings.stages.map((stage) => stage.target));
 		const accounts = p2Accounts().length;
@@ -569,6 +648,7 @@ function largestBatch() {
 	const big = bigTeamIndexes();
 	const bigSize = big.length > 0 ? teams[big[0]].members.length : 1;
 	if (POINT === 'P1') return 2 * Math.max(...settings.steps.map((step) => step.n));
+	if (POINT === 'P1T') return 2;
 	if (POINT === 'P6') {
 		const most = Math.max(...settings.steps.map((step) => Math.ceil(step.schedules / Math.max(big.length, 1))));
 		return bigSize * most;
@@ -596,5 +676,10 @@ export function setup() {
 	const startedAt = new Date().toISOString();
 	console.log(`${POINT} since=${startedAt} RUN=${RUN}`);
 	const firstRoundDelay = (POINT === 'C1' ? settings.vote.firstRoundDelaySeconds : settings.firstRoundDelaySeconds) ?? 15;
-	return { t0: Date.now(), startAt: Date.now() + firstRoundDelay * 1000 };
+	const p1tData = POINT === 'P1T' ? p1tBefore() : undefined;
+	return { t0: Date.now(), startAt: Date.now() + firstRoundDelay * 1000, p1t: p1tData };
+}
+
+export function teardown(data) {
+	if (POINT === 'P1T') p1tAfter(data.p1t);
 }

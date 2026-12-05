@@ -1,5 +1,5 @@
 {
-  "_comment": "지점별 측정 P3, P1, P6(13_LoadTest_spec.md의 \"밤 측정\"). 지점 하나씩 points.js를 돌린다. windows는 analyze.py --point가 쓰는 구간이고 첫 요청부터의 시간이다. 앱 주소는 BASE_URL 환경 변수로 준다.",
+  "_comment": "지점별 측정 P3, P1, P6(13_LoadTest_spec.md의 \"밤 측정\")과 P1T(\"P1 한계 TPS 측정\"). 지점 하나씩 points.js를 돌린다. windows는 analyze.py --point가 쓰는 구간이고 첫 요청부터의 시간이다. 앱 주소는 BASE_URL 환경 변수로 준다.",
   "teams": { "groupRatio": 0.3, "streamRatio": 0.3 },
   "upload": { "enabled": false },
   "points": {
@@ -44,6 +44,27 @@
         { "name": "N=15", "rule": "record", "from": "3m15s", "to": "5m55s" },
         { "name": "N=50", "rule": "record", "from": "6m20s", "to": "8m55s" },
         { "name": "N=200", "rule": "record", "from": "9m30s", "to": "12m20s" }
+      ]
+    },
+    "P1T": {
+      "vus": 199,
+      "warmup": { "rps": 200, "ramp": "30s", "hold": "2m30s" },
+      "ramp": "30s",
+      "hold": "1m30s",
+      "levels": [200, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600],
+      "windows": [
+        { "name": "200 RPS", "rule": "record", "from": "4m", "to": "5m" },
+        { "name": "400 RPS", "rule": "record", "from": "6m", "to": "7m" },
+        { "name": "500 RPS", "rule": "record", "from": "8m", "to": "9m" },
+        { "name": "600 RPS", "rule": "record", "from": "10m", "to": "11m" },
+        { "name": "700 RPS", "rule": "record", "from": "12m", "to": "13m" },
+        { "name": "800 RPS", "rule": "record", "from": "14m", "to": "15m" },
+        { "name": "900 RPS", "rule": "record", "from": "16m", "to": "17m" },
+        { "name": "1000 RPS", "rule": "record", "from": "18m", "to": "19m" },
+        { "name": "1200 RPS", "rule": "record", "from": "20m", "to": "21m" },
+        { "name": "1400 RPS", "rule": "record", "from": "22m", "to": "23m" },
+        { "name": "1600 RPS", "rule": "record", "from": "24m", "to": "25m" },
+        { "name": "실행 전체", "rule": "record", "from": "0s", "to": "30m" }
       ]
     },
     "P6": {
