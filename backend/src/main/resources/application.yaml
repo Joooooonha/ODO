@@ -84,6 +84,9 @@ management:
 # 쿼리 지표는 ObservabilityConfiguration에서 막는다
 jdbc:
   includes: connection,query
+  datasource-proxy:
+    # false면 연결과 쿼리의 관측 자체를 만들지 않아 앱 CPU가 줄지만, 추적에서 두 구간이 사라진다(13_LoadTest_spec.md의 "P1 개선")
+    enabled: ${ODO_JDBC_OBSERVATION:true}
 
 spring:
   application:
@@ -156,6 +159,11 @@ odo:
     page-size: 20
     cleanup-interval: 10m
     cleanup-enabled: true
+    # 시청 확인과 재생 수를 트랜잭션 없이 SQL 한 문장으로 쓴다(08_PracticeVideo_spec.md). 재측정 전까지 기본은 끔
+    single-statement-write: ${ODO_VIDEO_SINGLE_STATEMENT_WRITE:false}
+  observability:
+    # false면 보안 필터, 인증, 인가의 관측을 만들지 않는다(13_LoadTest_spec.md의 "P1 개선")
+    security-observation: ${ODO_SECURITY_OBSERVATION:true}
   notification:
     page-size: 20
     # 감지 주기. 새 알림이 보이기까지의 최대 지연이다(1초 안이면 실시간으로 느낀다).

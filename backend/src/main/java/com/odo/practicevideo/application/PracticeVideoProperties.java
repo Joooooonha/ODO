@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param pageSize 목록 한 번에 가져오는 개수
  * @param cleanupInterval 청소 작업의 주기
  * @param cleanupEnabled 청소 작업을 돌릴지. 테스트는 끄고 PracticeVideoObjectRemover.removeExpired()를 직접 부른다
+ * @param singleStatementWrite 시청 확인과 재생 수를 트랜잭션 없이 SQL 한 문장으로 쓸지. 끄면 트랜잭션으로 쓴다
  */
 @ConfigurationProperties("odo.practice-video")
 public record PracticeVideoProperties(
@@ -21,7 +22,8 @@ public record PracticeVideoProperties(
 		Duration playbackUrlTtl,
 		int pageSize,
 		Duration cleanupInterval,
-		boolean cleanupEnabled) {
+		boolean cleanupEnabled,
+		boolean singleStatementWrite) {
 
 	public PracticeVideoProperties {
 		requirePositive("odo.practice-video.upload-url-ttl", uploadUrlTtl);

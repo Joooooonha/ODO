@@ -2,17 +2,19 @@ package com.odo.practicevideo.application;
 
 import com.odo.performance.domain.repository.PerformanceMemberRepository;
 import com.odo.practicevideo.domain.entity.PracticeVideo;
+import com.odo.practicevideo.domain.entity.PracticeVideoStatus;
 import com.odo.practicevideo.domain.exception.NotPracticeVideoUploaderException;
 import com.odo.practicevideo.domain.exception.PracticeVideoNotFoundException;
 import com.odo.practicevideo.domain.exception.PracticeVideoNotReadyException;
 import com.odo.practicevideo.domain.repository.PracticeVideoRepository;
+import com.odo.practicevideo.domain.repository.PracticeVideoWriteRepository.VideoCheck;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * 영상 URL(/api/practice-videos/{id})에서 영상을 볼 수 있는지, 다룰 수 있는지 확인한다. 08_PracticeVideo_spec.md의 "권한 확인".
  * 없는 것으로 보는 경우(404)는 모두 PracticeVideoNotFoundException이다. URL이 가리키는 자원이 영상이기 때문이다.
- * 호출하는 쪽의 트랜잭션 안에서 돈다.
+ * 영상을 읽는 메서드는 호출하는 쪽의 트랜잭션 안에서 돈다.
  */
 @Component
 @RequiredArgsConstructor
@@ -55,6 +57,22 @@ public class PracticeVideoAccess {
 	public PracticeVideo lockReadyVideo(long videoId, long accountId) {
 		practiceVideoRepository.lockByIdForKeyShare(videoId);
 		return requireReadyVideo(videoId, accountId);
+	}
+
+	/**
+	 * SQL 한 문장이 이미 읽어 온 값을 requireReadyVideo와 같은 순서로 판정한다. DB를 부르지 않는다.
+	 * 통과하는 조건(명단에 있고 READY)은 PracticeVideoWriteRepository의 쓰기 조건과 같아야 한다.
+	 */
+	public void requireReady(VideoCheck video, long accountId) {
+		if (video.status() == PracticeVideoStatus.DELETING || !video.member()) {
+			throw new PracticeVideoNotFoundException();
+		}
+		if (video.status() == PracticeVideoStatus.UPLOADING) {
+			if (video.uploaderAccountId() != accountId) {
+				throw new PracticeVideoNotFoundException();
+			}
+			throw new PracticeVideoNotReadyException();
+		}
 	}
 
 	/** 올린 디렉터 본인이 아니면 NotPracticeVideoUploaderException(403). 지금 역할이 디렉터인지는 보지 않는다. */
