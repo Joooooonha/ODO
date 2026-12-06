@@ -30,7 +30,7 @@
 <table>
   <tr>
     <td align="center"><strong>5. 공연 영상 목록</strong><br><img src="docs/images/performance-video-list.png" width="280" alt="공연별 연습 영상 목록"></td>
-    <td align="center"><strong>6. 영상 시점 댓글</strong><br><img src="docs/images/video-timestamp-comments.jpg" width="280" alt="영상의 특정 시점에 연결된 댓글과 답글"></td>
+    <td align="center"><strong>6. 영상 시점 댓글</strong><br><img src="docs/images/video-timestamp-comments.png" width="280" alt="영상의 특정 시점에 연결된 댓글과 답글"></td>
   </tr>
 </table>
 
