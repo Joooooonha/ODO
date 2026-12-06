@@ -8,6 +8,19 @@
 - 형태: 개인 프로젝트
 - 담당: 기획 · 구현 · 배포 · 운영
 
+## 화면 미리보기
+
+<table>
+  <tr>
+    <td align="center"><strong>홈과 다음 일정</strong><br><img src="docs/images/home-overview.png" width="300" alt="ODO 홈 화면과 다음 일정"></td>
+    <td align="center"><strong>연습 일정</strong><br><img src="docs/images/schedule-list.png" width="300" alt="팀 연습 일정 목록"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>선착순 투표</strong><br><img src="docs/images/vote-confirmed.png" width="300" alt="선착순 투표 참여 결과"></td>
+    <td align="center"><strong>영상 시점 댓글</strong><br><img src="docs/images/video-timestamp-comments.jpg" width="300" alt="영상 시점에 연결된 댓글"></td>
+  </tr>
+</table>
+
 ## 주요 기능
 
 ### 팀 관리
