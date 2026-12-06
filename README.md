@@ -10,14 +10,27 @@
 
 ## 화면 미리보기
 
+연습 일정 조율부터 선착순 투표, 공연 영상 피드백까지 실제 사용 흐름을 따라 배치했습니다.
+
+### 연습 일정 조율
+
 <table>
   <tr>
-    <td align="center"><strong>홈과 다음 일정</strong><br><img src="docs/images/home-overview.png" width="300" alt="ODO 홈 화면과 다음 일정"></td>
-    <td align="center"><strong>연습 일정</strong><br><img src="docs/images/schedule-list.png" width="300" alt="팀 연습 일정 목록"></td>
+    <td align="center"><strong>1. 홈에서 다음 일정 확인</strong><br><img src="docs/images/home-overview.png" width="280" alt="ODO 홈 화면과 다음 일정"></td>
+    <td align="center"><strong>2. 연습 일정 만들기</strong><br><img src="docs/images/schedule-create.png" width="280" alt="연습 일정 생성 화면"></td>
   </tr>
   <tr>
-    <td align="center"><strong>선착순 투표</strong><br><img src="docs/images/vote-confirmed.png" width="300" alt="선착순 투표 참여 결과"></td>
-    <td align="center"><strong>영상 시점 댓글</strong><br><img src="docs/images/video-timestamp-comments.jpg" width="300" alt="영상 시점에 연결된 댓글"></td>
+    <td align="center"><strong>3. 투표 가능한 일정 확인</strong><br><img src="docs/images/schedule-list.png" width="280" alt="팀 연습 일정 목록과 투표 상태"></td>
+    <td align="center"><strong>4. 선착순 참여 결과</strong><br><img src="docs/images/vote-confirmed.png" width="280" alt="정원 내 선착순 투표 참여 결과"></td>
+  </tr>
+</table>
+
+### 공연 영상 피드백
+
+<table>
+  <tr>
+    <td align="center"><strong>5. 공연 영상 목록</strong><br><img src="docs/images/performance-video-list.png" width="280" alt="공연별 연습 영상 목록"></td>
+    <td align="center"><strong>6. 영상 시점 댓글</strong><br><img src="docs/images/video-timestamp-comments.jpg" width="280" alt="영상의 특정 시점에 연결된 댓글과 답글"></td>
   </tr>
 </table>
 
