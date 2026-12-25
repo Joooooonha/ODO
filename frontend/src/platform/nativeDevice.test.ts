@@ -35,7 +35,7 @@ type CapacitorConfig = {
   ios?: { backgroundColor?: string };
   android?: { backgroundColor?: string };
   plugins?: {
-    Keyboard?: { resize?: string; resizeOnFullScreen?: boolean };
+    Keyboard?: { resize?: string; resizeOnFullScreen?: boolean; autoBackdropColor?: string };
     SystemBars?: { insetsHandling?: string };
     App?: { disableBackButtonHandler?: boolean };
   };
@@ -60,6 +60,12 @@ describe('화면 뒤의 바탕', () => {
     for (const platform of ['ios', 'android'] as const) {
       expect((config[platform]?.backgroundColor ?? config.backgroundColor)?.toUpperCase(), platform).toBe('#FFFFFF');
     }
+  });
+
+  it('아이폰 키보드의 둥근 귀퉁이 뒤에도 칠한다', async () => {
+    const path = resolve(ROOT, 'capacitor.config.ts');
+    const { default: config } = (await import(/* @vite-ignore */ path)) as { default: CapacitorConfig };
+    expect(config.plugins?.Keyboard?.autoBackdropColor).toBe('auto');
   });
 });
 

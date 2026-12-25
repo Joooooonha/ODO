@@ -9,6 +9,7 @@ import { expireSession } from '../auth/session';
 import { refreshOk } from '../test/openApp';
 import { server } from '../test/server';
 import { testAccessToken } from '../test/tokens';
+import { showToast } from '../ui/toast';
 
 // 15_MobileApp_spec.md "화면별 구성"의 안드로이드 뒤로 가기와 상태 표시줄
 
@@ -228,6 +229,17 @@ describe('안드로이드 뒤로 가기', () => {
     expect(native.closedBy).toEqual([]);
   });
 
+  // 토스트도 role이 dialog라, 열린 창으로 세면 떠 있는 3~5초 동안 뒤로 가기가 듣지 않는다
+  it('토스트가 떠 있어도 앞 화면으로 간다', async () => {
+    const app = await visit('team-new', '/teams', '/teams/new');
+    act(() => showToast('복사했어요'));
+    await screen.findByTestId('toast');
+
+    await pressBack(app);
+    await expectScreen(app, 'no-team', '/teams');
+    expect(native.closedBy).toEqual([]);
+  });
+
   // 기록에는 로그인이 끝나기 전에 본 화면이 남아 있다. 그리로 가면 로그인 화면으로 되돌아와 앱을 나갈 수 없다
   it.each([
     ['로그아웃한 뒤', async () => void fireEvent.click(await screen.findByRole('button', { name: '로그아웃' }))],
@@ -288,6 +300,15 @@ describe('상태 표시줄 글자색', () => {
     act(() => app.router.history.back());
     await screen.findByTestId('screen-no-team');
     await expectBar('LIGHT');
+  });
+
+  // iOS는 bar를 구분하지 않고 마지막에 정한 값을 상태 표시줄에 쓴다
+  it('상태 표시줄을 내비게이션 막대보다 나중에 정한다', async () => {
+    signInApp('ios');
+    await openVideo();
+    await expectBar('DARK');
+    await flush();
+    expect(native.barStyles.at(-1)).toEqual({ bar: 'StatusBar', style: 'DARK' });
   });
 
   it('Android의 오래된 WebView에서는 상태 표시줄 자리가 흰 띠라 영상 상세에서도 어두운 글자다', async () => {
