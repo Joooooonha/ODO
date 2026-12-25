@@ -1,17 +1,12 @@
 package com.odo.auth.application;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 import com.odo.auth.domain.entity.RefreshToken;
+import com.odo.auth.domain.entity.RefreshTokenClient;
 import com.odo.auth.domain.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -20,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 갱신 토큰의 발급, rotation, 10초 유예, 도난 탐지, 로그아웃, 만료 행 정리.
+ * 웹 갱신 토큰의 발급, rotation, 10초 유예, 도난 탐지, 로그아웃과, 웹과 앱의 만료 행 정리. 앱 토큰은 AppRefreshTokenService가 다룬다.
  * <p>
  * 갱신 토큰은 32바이트 난수이고 저장소에는 SHA-256 해시만 둔다. 로그인 한 번에서 이어지는 토큰은 같은 family를 가진다.
  */
@@ -33,11 +28,7 @@ public class RefreshTokenService {
 	/** 같은 토큰이 이 시간 안에 다시 오면 동시 요청으로 보고 도난으로 판단하지 않는다. */
 	public static final Duration REUSE_GRACE = Duration.ofSeconds(10);
 
-	private static final int TOKEN_BYTES = 32;
-
 	private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
-
-	private final SecureRandom random = new SecureRandom();
 
 	private final RefreshTokenRepository refreshTokenRepository;
 
@@ -63,11 +54,11 @@ public class RefreshTokenService {
 			throw new RefreshFailedException("갱신 토큰 없음");
 		}
 		Instant now = clock.instant();
-		String hash = hash(rawRefreshToken);
+		String hash = SecretTokens.sha256Hex(rawRefreshToken);
 
 		// 한 요청만 rotation하게 한다
-		boolean rotated = refreshTokenRepository.markUsedIfUnused(hash, now);
-		RefreshToken token = refreshTokenRepository.findByTokenHash(hash)
+		boolean rotated = refreshTokenRepository.markUsedIfUnused(hash, RefreshTokenClient.WEB, now);
+		RefreshToken token = refreshTokenRepository.findByTokenHash(hash, RefreshTokenClient.WEB)
 			.orElseThrow(() -> new RefreshFailedException("DB에 없는 갱신 토큰"));
 		if (rotated) {
 			String newToken = issueAndSave(token.accountId(), token.familyId(), now);
@@ -91,7 +82,7 @@ public class RefreshTokenService {
 		if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
 			return;
 		}
-		refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
+		refreshTokenRepository.findByTokenHash(SecretTokens.sha256Hex(rawRefreshToken), RefreshTokenClient.WEB)
 			.ifPresent(token -> refreshTokenRepository.deleteAllInFamily(token.familyId()));
 	}
 
@@ -102,30 +93,22 @@ public class RefreshTokenService {
 	}
 
 	private String issueAndSave(long accountId, UUID familyId, Instant now) {
-		String token = generateRawToken();
-		refreshTokenRepository.saveNewToken(accountId, familyId, hash(token), now.plus(TTL), now);
+		String token = SecretTokens.generate();
+		refreshTokenRepository.saveNewToken(accountId, familyId, SecretTokens.sha256Hex(token), RefreshTokenClient.WEB,
+				null, now.plus(TTL), now);
 		return token;
-	}
-
-	private String generateRawToken() {
-		byte[] bytes = new byte[TOKEN_BYTES];
-		random.nextBytes(bytes);
-		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-	}
-
-	private static String hash(String rawToken) {
-		try {
-			byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
-			return HexFormat.of().formatHex(digest);
-		}
-		catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException(ex);
-		}
 	}
 
 	public record RefreshResult(
 			String accessToken,
 			String newRefreshToken) {
+
+		/** 토큰이 로그에 남지 않게 한다. */
+		@Override
+		public String toString() {
+			return "RefreshResult[rotated=" + (newRefreshToken != null) + "]";
+		}
+
 	}
 
 	public static class RefreshFailedException extends RuntimeException {

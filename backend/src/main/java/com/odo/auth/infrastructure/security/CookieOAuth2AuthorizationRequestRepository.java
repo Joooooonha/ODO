@@ -40,6 +40,18 @@ public class CookieOAuth2AuthorizationRequestRepository
 	/** 인가 요청을 지울 때 돌아갈 주소를 담아 두는 요청 속성. 로그인 성공 처리가 읽는다. */
 	public static final String REDIRECT_ATTRIBUTE = CookieOAuth2AuthorizationRequestRepository.class.getName() + ".REDIRECT";
 
+	/** 로그인을 시작한 쪽. "app"이면 앱 로그인이고, 그 밖의 값과 없음은 웹 로그인이다. */
+	public static final String CLIENT_PARAMETER = "client";
+
+	public static final String APP_CLIENT = "app";
+
+	/** 앱 로그인 시작 요청의 challenge 파라미터. 형식은 AppLoginStartFilter가 먼저 검사한다. */
+	public static final String CHALLENGE_PARAMETER = "challenge";
+
+	/** 앱에서 시작한 로그인이면 인가 요청을 지울 때 challenge를 담아 두는 요청 속성. 이 속성이 있으면 앱 로그인이다. */
+	public static final String APP_CHALLENGE_ATTRIBUTE = CookieOAuth2AuthorizationRequestRepository.class.getName()
+			+ ".APP_CHALLENGE";
+
 	private static final Duration TTL = Duration.ofSeconds(180);
 
 	private static final Logger log = LoggerFactory.getLogger(CookieOAuth2AuthorizationRequestRepository.class);
@@ -61,7 +73,10 @@ public class CookieOAuth2AuthorizationRequestRepository
 			return;
 		}
 		String redirect = RedirectPathValidator.safePathOrDefault(request.getParameter(REDIRECT_PARAMETER));
-		String json = JSON.writeValueAsString(StoredRequest.from(authorizationRequest, redirect));
+		String appChallenge = APP_CLIENT.equals(request.getParameter(CLIENT_PARAMETER))
+				? request.getParameter(CHALLENGE_PARAMETER)
+				: null;
+		String json = JSON.writeValueAsString(StoredRequest.from(authorizationRequest, redirect, appChallenge));
 		ResponseCookie cookie = baseCookie(codec.encode(json, TTL)).maxAge(TTL).build();
 		response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 	}
@@ -75,6 +90,7 @@ public class CookieOAuth2AuthorizationRequestRepository
 		}
 		deleteCookie(response);
 		request.setAttribute(REDIRECT_ATTRIBUTE, stored.get().redirect());
+		request.setAttribute(APP_CHALLENGE_ATTRIBUTE, stored.get().appChallenge());
 		return stored.get().toAuthorizationRequest();
 	}
 
@@ -120,12 +136,15 @@ public class CookieOAuth2AuthorizationRequestRepository
 			Map<String, Object> additionalParameters,
 			Map<String, Object> attributes,
 			String authorizationRequestUri,
-			String redirect) {
+			String redirect,
+			// 앱 로그인이 아니면 null. 이 항목이 생기기 전에 발급한 쿠키에도 없다
+			String appChallenge) {
 
-		static StoredRequest from(OAuth2AuthorizationRequest request, String redirect) {
+		static StoredRequest from(OAuth2AuthorizationRequest request, String redirect, String appChallenge) {
 			return new StoredRequest(request.getAuthorizationUri(), request.getClientId(), request.getRedirectUri(),
 					request.getScopes(), request.getState(), request.getAdditionalParameters(),
-					request.getAttributes(), request.getAuthorizationRequestUri(), redirect);
+					request.getAttributes(), request.getAuthorizationRequestUri(), redirect,
+					appChallenge);
 		}
 
 		OAuth2AuthorizationRequest toAuthorizationRequest() {

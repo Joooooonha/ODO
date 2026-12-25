@@ -3,7 +3,6 @@ package com.odo.auth.presentation;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 import com.odo.auth.application.KakaoLoginService.LoginResult;
 import com.odo.auth.application.KakaoLoginService;
@@ -59,8 +58,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
 	private void completeLogin(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
 			throws IOException {
-		OAuth2User user = (OAuth2User) authentication.getPrincipal();
-		LoginResult result = kakaoLoginService.login(kakaoUserId(user), nickname(user));
+		KakaoProfile profile = KakaoProfile.from((OAuth2User) authentication.getPrincipal());
+		LoginResult result = kakaoLoginService.login(profile.userId(), profile.nickname());
 
 		RefreshTokenCookies.addIssue(response, refreshTokenService.issueForNewLogin(result.accountId()));
 
@@ -74,24 +73,6 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 		else {
 			response.sendRedirect(frontendBaseUrl + redirect);
 		}
-	}
-
-	private static String kakaoUserId(OAuth2User user) {
-		Object id = user.getAttributes().get("id");
-		if (id == null) {
-			throw new IllegalStateException("카카오 사용자 정보에 id가 없다");
-		}
-		return String.valueOf(id);
-	}
-
-	/** kakao_account.profile.nickname. 닉네임 제공에 동의하지 않았으면 null. */
-	private static String nickname(OAuth2User user) {
-		if (user.getAttributes().get("kakao_account") instanceof Map<?, ?> account
-				&& account.get("profile") instanceof Map<?, ?> profile
-				&& profile.get("nickname") instanceof String nickname) {
-			return nickname;
-		}
-		return null;
 	}
 
 }

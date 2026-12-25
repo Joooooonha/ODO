@@ -122,6 +122,12 @@ spring:
 
 odo:
   frontend-base-url: ${ODO_FRONTEND_BASE_URL}
+  app:
+    # 모바일 앱의 값. 환경마다 같다(15_MobileApp_spec.md).
+    login-redirect-uri: site.odostudio.app://login
+    allowed-origins:
+      - capacitor://localhost
+      - https://localhost
   auth:
     # 둘 다 32바이트 이상. 서로 다른 값을 쓴다.
     jwt-secret: ${ODO_JWT_SECRET}
