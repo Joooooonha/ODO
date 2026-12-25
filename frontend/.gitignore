@@ -4,3 +4,5 @@ dev-dist
 playwright-report
 test-results
 *.local
+# 앱 빌드 결과(vite build --mode app). ios/, android/ 안의 생성물은 그 폴더의 .gitignore가 뺀다
+dist-app

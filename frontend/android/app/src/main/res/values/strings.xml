@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ODO</string>
+    <string name="title_activity_main">ODO</string>
+    <string name="package_name">site.odostudio.app</string>
+    <string name="custom_url_scheme">site.odostudio.app</string>
+</resources>

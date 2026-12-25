@@ -3,3 +3,7 @@ dev-dist
 playwright-report
 test-results
 pnpm-lock.yaml
+dist-app
+# Capacitor CLI가 만들고 관리하는 네이티브 프로젝트
+ios
+android

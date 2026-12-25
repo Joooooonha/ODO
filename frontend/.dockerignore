@@ -3,3 +3,7 @@ dist
 test-results
 playwright-report
 e2e
+# 웹 이미지에는 앱 빌드와 네이티브 프로젝트가 필요 없다
+dist-app
+ios
+android
