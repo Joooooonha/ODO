@@ -51,6 +51,8 @@ export const emitBrowserFinished = () => emit('browserFinished');
 async function addListener(event: string, listener: Listener) {
   const listeners = native.listeners.get(event) ?? new Set<Listener>();
   native.listeners.set(event, listeners.add(listener));
+  // Android는 등록하자마자 앱을 켠 주소를 한 번 준다
+  if (event === 'appUrlOpen' && native.launchUrl !== null) listener({ url: native.launchUrl });
   return { remove: async () => void listeners.delete(listener) };
 }
 
