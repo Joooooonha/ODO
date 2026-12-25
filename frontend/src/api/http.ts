@@ -1,4 +1,5 @@
 import { expireSession, getAccessToken, refreshSession, useSession } from '../auth/session';
+import { serverUrl } from '../platform/serverUrl';
 import { ApiError, apiErrorOf } from './apiError';
 
 // API 호출. 12_Account_spec.md API 명세 "공통", "로그인 상태 (화면 쪽 규칙)"
@@ -12,16 +13,12 @@ export interface ApiOptions {
   signal?: AbortSignal;
 }
 
-function apiUrl(path: string): string {
-  return new URL(path, window.location.origin).toString();
-}
-
 async function send(path: string, options: ApiOptions, token: string | null): Promise<Response> {
   const headers = new Headers();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
   try {
-    return await fetch(apiUrl(path), {
+    return await fetch(serverUrl(path), {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

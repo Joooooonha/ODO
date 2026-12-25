@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { ApiError, apiErrorOf } from '../api/apiError';
+import { serverUrl } from '../platform/serverUrl';
 
 // 로그인 상태. 12_Account_spec.md "로그인 상태 (화면 쪽 규칙)", 설계의 "토큰", "브라우저 저장 위치"
 // - 접근 토큰은 이 모듈의 메모리에만 둔다. 화면에는 로그인 여부와 계정 ID만 알린다.
@@ -47,14 +48,10 @@ let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 let unavailableStreak = 0;
 const endListeners = new Set<(reason: SessionEndReason) => void>();
 
-function apiUrl(path: string): string {
-  return new URL(path, window.location.origin).toString();
-}
-
 async function requestRefresh(): Promise<RefreshResult> {
   let response: Response;
   try {
-    response = await fetch(apiUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include' });
+    response = await fetch(serverUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include' });
   } catch {
     return { kind: 'unavailable', error: new ApiError({ kind: 'network', status: null, code: null }) };
   }
@@ -171,7 +168,7 @@ export function expireSession(): void {
 export async function logout(): Promise<void> {
   clearTimer();
   try {
-    await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
+    await fetch(serverUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
   } catch {
     // 서버에 닿지 못해도 메모리의 토큰은 비운다. 갱신 토큰 쿠키는 30일 뒤 만료된다
   }

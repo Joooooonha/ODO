@@ -1,5 +1,6 @@
 import { createParser } from 'eventsource-parser';
 import { getAccessToken, refreshSession } from '../auth/session';
+import { serverUrl } from '../platform/serverUrl';
 import type { NotificationItem } from './notificationApi';
 
 // 알림 실시간 연결(SSE). 11_Notification_spec.md "실시간 연결", 구현 쪽 "화면 쪽에 알릴 것".
@@ -88,7 +89,7 @@ export async function runNotificationStream({ signal, startSeq, onNotification, 
   while (!signal.aborted) {
     let wait: number;
     try {
-      const response = await fetch(new URL(STREAM_URL, window.location.origin), {
+      const response = await fetch(serverUrl(STREAM_URL), {
         headers: {
           Authorization: `Bearer ${getAccessToken() ?? ''}`,
           Accept: 'text/event-stream',
