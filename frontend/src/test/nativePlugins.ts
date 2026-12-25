@@ -8,6 +8,9 @@ export type Platform = 'android' | 'ios';
 export type LoginWindowResult = { kind: 'url'; url: string } | { kind: 'cancel' | 'error' | 'wait' };
 
 type Listener = (event?: unknown) => void;
+type Bar = 'StatusBar' | 'NavigationBar';
+/** style: LIGHT는 어두운 글자, DARK는 밝은 글자. bar가 없으면 두 곳 모두 */
+type BarStyleOptions = { style: string; bar?: Bar };
 
 function initial(platform: Platform) {
   return {
@@ -19,6 +22,10 @@ function initial(platform: Platform) {
     /** Browser.open 기록. pendingLogin은 창을 연 순간 저장돼 있던 값이다 */
     opened: [] as { url: string; pendingLogin: unknown }[],
     closeCount: 0,
+    /** App.minimizeApp, App.exitApp을 부른 순서 */
+    closedBy: [] as ('minimizeApp' | 'exitApp')[],
+    /** SystemBars.setStyle 기록 */
+    barStyles: [] as BarStyleOptions[],
     loginWindowCalls: [] as { url: string; callbackScheme: string }[],
     loginWindowResult: { kind: 'wait' } as LoginWindowResult,
     launchUrl: null as string | null,
@@ -47,6 +54,11 @@ const emit = (event: string, payload?: unknown) => native.listeners.get(event)?.
 
 export const emitAppUrl = (url: string) => emit('appUrlOpen', { url });
 export const emitBrowserFinished = () => emit('browserFinished');
+/** Android의 뒤로 가기. canGoBack은 그때의 라우터 상태를 넘긴다 */
+export const emitBackButton = (canGoBack: boolean) => emit('backButton', { canGoBack });
+
+/** 그 막대에 마지막으로 정한 글자색 */
+export const barStyle = (bar: Bar) => native.barStyles.findLast((entry) => !entry.bar || entry.bar === bar)?.style;
 
 async function addListener(event: string, listener: Listener) {
   const listeners = native.listeners.get(event) ?? new Set<Listener>();
@@ -99,6 +111,8 @@ export function appModule() {
     App: {
       addListener,
       getLaunchUrl: vi.fn(async () => (native.launchUrl === null ? undefined : { url: native.launchUrl })),
+      minimizeApp: vi.fn(async () => void native.closedBy.push('minimizeApp')),
+      exitApp: vi.fn(async () => void native.closedBy.push('exitApp')),
     },
   };
 }
@@ -120,5 +134,6 @@ export function coreModule(actual: typeof import('@capacitor/core')) {
     Capacitor: { ...actual.Capacitor, getPlatform: () => native.platform, isNativePlatform: () => true },
     registerPlugin: (...args: Parameters<typeof actual.registerPlugin>) =>
       args[0] === 'LoginWindow' ? loginWindow : actual.registerPlugin(...args),
+    SystemBars: { setStyle: async (options: BarStyleOptions) => void native.barStyles.push(options) },
   };
 }

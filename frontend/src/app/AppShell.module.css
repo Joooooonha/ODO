@@ -7,6 +7,28 @@
   background: var(--color-bg-subtle);
 }
 
+/* 상태 표시줄 자리를 화면 바탕색으로 덮어, 스크롤한 내용이 시계 뒤로 지나가지 않게 한다. 안전 영역이 0이면 높이가 없다 */
+.shell::before {
+  position: fixed;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: inherit;
+  content: '';
+}
+
+/* 영상 상세는 껍데기 바탕이 흰색이라 띠만 검게 칠한다 */
+.shell[data-background='video']::before {
+  background: var(--color-video-bg);
+}
+
+/* 상단 바(하위 화면, 팀 바꾸기)와 영상 상세는 스스로 띠 아래에서 시작한다. 나머지 화면만 내려 준다 */
+.shell:not([data-background='video']):not(
+    :has(:global([data-testid='page-header']), :global([data-testid='team-bar']))
+  ) {
+  padding-top: env(safe-area-inset-top);
+}
+
 /* 하단 내비게이션이 있으면 마지막 내용이 가리지 않게 띄운다(DESIGN.md 4번 "화면 아래") */
 .shell[data-bottom-nav] {
   padding-bottom: calc(var(--nav-height) + var(--space-6) + env(safe-area-inset-bottom));
