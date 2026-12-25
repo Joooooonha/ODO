@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { closeLoginWindow, listenReturnUrl, openLoginWindow } from '../platform/loginWindow';
+import { closeLoginWindow, listenReturnUrl, openLoginWindow, readLaunchUrl } from '../platform/loginWindow';
 import {
   readPendingLogin,
   removePendingLogin,
@@ -34,6 +34,10 @@ export const useAppLogin = /* @__PURE__ */ (() =>
 let preparing = false;
 let handling = false;
 let listening = false;
+/** 앱을 켠 주소(Android). 로그인을 시작할 때 함께 저장한다 */
+let launchUrl: string | null = null;
+/** 지금 로그인을 시작하기 전에 온 주소. Android가 앱을 되살리며 다시 주므로 무시한다 */
+let staleUrl: string | null = null;
 /** 앱을 켠 주소를 처리한 뒤 가야 할 화면. 라우터가 첫 화면을 정할 때 가져간다 */
 let launchArrival: string | null = null;
 let arrive: ((href: string) => void) | null = null;
@@ -94,7 +98,7 @@ async function completeLogin(
 async function handleReturnUrl(returnUrl: string): Promise<string | null> {
   const result = loginResultOf(returnUrl);
   // 같은 주소가 두 경로로 함께 올 수 있다. 코드는 한 번만 쓸 수 있다
-  if (!result || handling) return null;
+  if (!result || handling || returnUrl === staleUrl) return null;
   handling = true;
   try {
     // 로그인을 시작하지 않았으면 받지 않는다. 읽지 못해도 시작한 로그인이 없는 것과 같다
@@ -132,7 +136,7 @@ export async function startAppLogin(next: string): Promise<void> {
       const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
       const challenge = await challengeOf(verifier);
       // 창이 떠 있는 동안 앱이 종료될 수 있어 먼저 저장한다
-      await writePendingLogin({ verifier, next });
+      await writePendingLogin({ verifier, next, ...(launchUrl !== null && { launchUrl }) });
       url = serverUrl(`/oauth2/authorization/kakao?client=app&challenge=${challenge}`);
     } finally {
       preparing = false;
@@ -149,7 +153,13 @@ async function receiveReturnUrls(): Promise<void> {
   if (listening) return;
   listening = true;
   try {
-    const launchUrl = await listenReturnUrl((url) => void handleWhileRunning(url));
+    launchUrl = await readLaunchUrl();
+    // 주소를 받기 시작하기 전에 정해야 옛 주소를 거를 수 있다
+    if (launchUrl !== null) {
+      const pending = await readPendingLogin().catch(() => null);
+      if (pending?.launchUrl === launchUrl) staleUrl = launchUrl;
+    }
+    await listenReturnUrl((url) => void handleWhileRunning(url));
     if (launchUrl !== null) launchArrival = await handleReturnUrl(launchUrl);
   } catch {
     // 주소를 받지 못해도 저장한 토큰의 로그인은 이어 간다
@@ -160,6 +170,8 @@ function resetAppLogin() {
   preparing = false;
   handling = false;
   listening = false;
+  launchUrl = null;
+  staleUrl = null;
   launchArrival = null;
   arrive = null;
   useAppLogin.setState({ exchanging: false, failure: null });

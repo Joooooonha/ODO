@@ -42,16 +42,28 @@ export async function closeLoginWindow(): Promise<void> {
 }
 
 /**
- * Android에서 돌아온 주소를 받게 등록하고, 앱을 켠 주소(없으면 null)를 돌려준다.
- * 로그인 창이 떠 있는 동안 앱이 종료됐다면 주소는 뒤의 값으로만 온다.
+ * Android에서 앱을 켠 주소(없으면 null). 앱이 이 주소로 새로 켜졌을 때만 있다.
+ * 종료된 앱을 되살릴 때도 처음 켠 주소를 그대로 주므로, 이미 처리한 옛 주소일 수 있다.
  */
-export async function listenReturnUrl(listener: (url: string) => void): Promise<string | null> {
+export async function readLaunchUrl(): Promise<string | null> {
   if (__NATIVE_APP__) {
     const { Capacitor } = await import('@capacitor/core');
     if (Capacitor.getPlatform() !== 'android') return null;
     const { App } = await import('@capacitor/app');
-    await App.addListener('appUrlOpen', ({ url }) => listener(url));
     return (await App.getLaunchUrl())?.url ?? null;
   }
   return null;
+}
+
+/**
+ * Android에서 돌아온 주소를 받게 등록한다. 로그인 창이 떠 있는 동안 종료된 앱이 되살아날 때도 여기로 온다.
+ * 앱을 켠 주소도 등록하자마자 한 번 온다.
+ */
+export async function listenReturnUrl(listener: (url: string) => void): Promise<void> {
+  if (__NATIVE_APP__) {
+    const { Capacitor } = await import('@capacitor/core');
+    if (Capacitor.getPlatform() !== 'android') return;
+    const { App } = await import('@capacitor/app');
+    await App.addListener('appUrlOpen', ({ url }) => listener(url));
+  }
 }

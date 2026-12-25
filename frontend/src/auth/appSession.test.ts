@@ -148,6 +148,19 @@ describe('쓰는 도중', () => {
     await waitFor(() => expect(saved()).toBeUndefined());
   });
 
+  it('저장소를 읽지 못해도 로그인과 저장한 토큰을 유지한다', async () => {
+    await signIn();
+    const ended = vi.fn();
+    onSessionEnd(ended);
+    native.fail.get = true;
+    expect(await refreshSession()).toMatchObject({ kind: 'unavailable' });
+    expect(status()).toBe('authenticated');
+    expect(ended).not.toHaveBeenCalled();
+    // 토큰을 지웠다면 가짜 저장소의 비동기 처리 뒤에 드러난다
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(saved()).toBe('refresh-new');
+  });
+
   it('로그인이 만료로 끝나면 저장한 토큰도 지운다', async () => {
     await signIn();
     expireSession();
@@ -242,6 +255,14 @@ describe('새로 설치한 뒤 처음 열 때', () => {
     expect(requests).toEqual([]);
     expect([...native.store.keys()]).toEqual([]);
     expect(localStorage.getItem(MARK)).toBe('1');
+  });
+
+  it('iOS에서 남은 값을 지우지 못하면 토큰을 쓰지 않고, 다음에 열 때 다시 지운다', async () => {
+    native.fail.remove = true;
+    expect(await startSession()).toBe(false);
+    expect(status()).toBe('anonymous');
+    expect(requests).toEqual([]);
+    expect(localStorage.getItem(MARK)).toBeNull();
   });
 
   it('iOS에서 한 번 연 적이 있으면 토큰을 그대로 쓴다', async () => {

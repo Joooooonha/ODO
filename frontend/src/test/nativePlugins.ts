@@ -22,7 +22,7 @@ function initial(platform: Platform) {
     loginWindowCalls: [] as { url: string; callbackScheme: string }[],
     loginWindowResult: { kind: 'wait' } as LoginWindowResult,
     launchUrl: null as string | null,
-    fail: { get: false, set: [] as string[], open: false, close: false },
+    fail: { get: false, set: [] as string[], remove: false, open: false, close: false },
     holds: new Map<string, Promise<void>>(),
     listeners: new Map<string, Set<Listener>>(),
   };
@@ -68,7 +68,10 @@ export function secureStorageModule() {
         if (native.fail.set.includes(key)) throw new Error('secure storage write failed');
         native.store.set(key, structuredClone(data));
       }),
-      remove: vi.fn(async (key: string) => native.store.delete(key)),
+      remove: vi.fn(async (key: string) => {
+        if (native.fail.remove) throw new Error('secure storage remove failed');
+        return native.store.delete(key);
+      }),
     },
   };
 }

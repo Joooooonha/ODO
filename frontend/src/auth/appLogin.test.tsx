@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { createHash } from 'node:crypto';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError } from '../test/apiError';
@@ -8,7 +8,7 @@ import { emitAppUrl, emitBrowserFinished, listening, native, resetNative } from 
 import { openApp } from '../test/openApp';
 import { server } from '../test/server';
 import { testAccessToken } from '../test/tokens';
-import { getAccessToken } from './session';
+import { getAccessToken, resetSession } from './session';
 
 // 15_MobileApp_spec.md "로그인 흐름", "로그인 창과 앱으로 돌아오기", "코드를 토큰으로 바꾸기"
 
@@ -425,6 +425,57 @@ describe('앱 로그인: 로그인 창이 떠 있는 동안 앱이 종료됐다 
     await expectSignedIn(router, 'screen-home', '/');
     expect(exchanges).toEqual([]);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+// Android는 종료한 앱을 되살릴 때, 돌아온 주소를 appUrlOpen으로 주고 처음 앱을 켠 주소도 다시 준다
+describe('앱 로그인: 종료된 앱이 되살아남(Android)', () => {
+  const OLD_URL = 'site.odostudio.app://login?code=old';
+  const NEW_URL = 'site.odostudio.app://login?code=new';
+
+  /** 옛 로그인 주소로 켜진 앱에서 새로 로그인하던 중 앱이 종료됐다 되살아난다. 저장소와 켠 주소는 남는다 */
+  async function reviveDuringNewLogin() {
+    native.launchUrl = OLD_URL;
+    await startLogin();
+    const started = pending();
+    cleanup();
+    resetSession();
+    native.listeners.clear();
+    const { router } = openApp(LOGIN_PATH);
+    await waitFor(() => expect(listening('appUrlOpen')).toBe(true));
+    return { router, started };
+  }
+
+  it('켠 주소 없이 appUrlOpen만 와도 로그인을 마친다', async () => {
+    native.store.set('pendingLogin', { verifier: SAVED_VERIFIER, next: NEXT });
+    const { router } = openApp('/');
+    await waitFor(() => expect(listening('appUrlOpen')).toBe(true));
+    await comeBack();
+    await expectSignedIn(router, 'screen-team-new', NEXT);
+    expect(exchanges).toEqual([{ code: 'code-1', verifier: SAVED_VERIFIER }]);
+  });
+
+  it('옛 주소만 다시 오면 안내 없이 로그인 화면에 두고 verifier를 남긴다', async () => {
+    onExchange(() => apiError('APP_LOGIN_FAILED', 401));
+    const { router, started } = await reviveDuringNewLogin();
+    await comeBack(OLD_URL);
+    await loginButton();
+    await flush();
+    expectLoginScreen(router);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(exchanges).toEqual([]);
+    expect(pending()?.verifier).toBe(started!.verifier);
+  });
+
+  it('옛 주소와 새 주소가 차례로 오면 새 코드로 로그인한다', async () => {
+    onExchange(() => (exchanges.at(-1)!.code === 'new' ? tokens() : apiError('APP_LOGIN_FAILED', 401)));
+    const { router, started } = await reviveDuringNewLogin();
+    await act(async () => {
+      emitAppUrl(OLD_URL);
+      emitAppUrl(NEW_URL);
+    });
+    await expectSignedIn(router, 'screen-team-new', NEXT);
+    expect(exchanges).toEqual([{ code: 'new', verifier: started!.verifier }]);
   });
 });
 

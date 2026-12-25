@@ -1,8 +1,8 @@
 // 앱의 보안 저장소(iOS Keychain, Android Keystore). 15_MobileApp_spec.md "앱의 토큰 보관"
 // 저장 플러그인은 이 파일에서만 부른다. 앱에서만 동작하고, 웹 빌드에서는 내용이 빠진다.
 
-/** 로그인을 시작할 때 둔 값. verifier와 로그인 뒤 돌아갈 화면 */
-export type PendingLogin = { verifier: string; next: string };
+/** 로그인을 시작할 때 둔 값. verifier, 로그인 뒤 돌아갈 화면, 앱을 켠 주소(Android에서만, 없을 수 있다) */
+export type PendingLogin = { verifier: string; next: string; launchUrl?: string };
 
 /** iOS에서 설치 뒤 한 번 열었다는 표시. Keychain과 달리 앱을 지우면 함께 지워진다 */
 const INSTALLED_MARK = 'odo.app.installed';
@@ -43,7 +43,7 @@ export const removeRefreshToken = () => remove('refreshToken');
 export async function readPendingLogin(): Promise<PendingLogin | null> {
   const value = (await read('pendingLogin')) as Partial<PendingLogin> | null;
   return typeof value?.verifier === 'string' && typeof value.next === 'string'
-    ? { verifier: value.verifier, next: value.next }
+    ? { verifier: value.verifier, next: value.next, launchUrl: value.launchUrl }
     : null;
 }
 
