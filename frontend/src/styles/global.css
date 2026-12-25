@@ -5,6 +5,8 @@
 }
 
 html {
+  /* 화면 끝에서 더 밀어도 화면 전체가 움직이지 않는다. iOS는 body의 값을 적용하지 않는다 */
+  overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -12,7 +14,6 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  overscroll-behavior-y: none;
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);

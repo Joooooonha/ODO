@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- 오래된 WebView에서 상태 표시줄 자리에 보이는 색. 다크 모드에서도 흰색이다 -->
+        <item name="android:windowBackground">@android:color/white</item>
     </style>
 
 

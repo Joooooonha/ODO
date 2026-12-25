@@ -34,6 +34,8 @@ interface RoomSheetProps {
 /** 연습실 고르기 시트와 그 안의 새 연습실 등록. 03_Schedule_spec.md "연습실 고르기 시트" */
 export function RoomSheet({ teamId, open, onOpenChange, selectedId, onPick }: RoomSheetProps) {
   const [registering, setRegistering] = useState(false);
+  // 목록에 다녀와도 쓰던 내용이 남도록 등록 단계가 아니라 시트가 들고 있는다
+  const form = useRoomForm();
 
   return (
     <Sheet
@@ -41,9 +43,11 @@ export function RoomSheet({ teamId, open, onOpenChange, selectedId, onPick }: Ro
       onOpenChange={onOpenChange}
       title={registering ? '새 연습실 등록' : '장소 고르기'}
       onBack={registering ? () => setRegistering(false) : undefined}
-      // 닫힌 뒤에 목록으로 되돌린다(닫히는 동안 제목이 바뀌지 않게)
+      // 닫힌 뒤에 목록으로 되돌리고 쓰던 내용을 지운다(닫히는 동안 제목이 바뀌지 않게)
       onOpenChangeComplete={(isOpen) => {
-        if (!isOpen) setRegistering(false);
+        if (isOpen) return;
+        setRegistering(false);
+        form.reset();
       }}
     >
       {/* 시트는 일정 입력 폼의 React 트리 안에 있어, 안쪽 폼의 제출이 바깥 폼으로 올라가지 않게 막는다 */}
@@ -51,6 +55,7 @@ export function RoomSheet({ teamId, open, onOpenChange, selectedId, onPick }: Ro
         {registering ? (
           <RoomForm
             teamId={teamId}
+            form={form}
             onRegistered={(room) => {
               onPick(room);
               onOpenChange(false);
@@ -127,13 +132,24 @@ function RoomList({
   );
 }
 
-/** 새 연습실 입력칸. 입력칸과 서버 오류 처리는 연습실 등록 화면과 같다 */
-function RoomForm({ teamId, onRegistered }: { teamId: number; onRegistered: (room: PickedRoom) => void }) {
-  const queryClient = useQueryClient();
-  const form = useOdoForm({
+function useRoomForm() {
+  return useOdoForm({
     schema: roomFormSchema,
     defaultValues: { name: '', address: '', password: '', rentalFee: '', memo: '' },
   });
+}
+
+/** 새 연습실 입력칸. 입력칸과 서버 오류 처리는 연습실 등록 화면과 같다 */
+function RoomForm({
+  teamId,
+  form,
+  onRegistered,
+}: {
+  teamId: number;
+  form: ReturnType<typeof useRoomForm>;
+  onRegistered: (room: PickedRoom) => void;
+}) {
+  const queryClient = useQueryClient();
   const [failure, setFailure] = useState<RoomFailure | null>(null);
 
   async function submit(values: z.output<typeof roomFormSchema>) {

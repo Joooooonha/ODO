@@ -46,6 +46,7 @@ import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { TeamTabScreen } from '../team/TeamTabScreen';
 import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
+import { connectBackButton } from './backButton';
 
 // 1차 화면 주소. 원본은 각 spec 화면 섹션의 "화면 흐름"이다.
 // 팀 안의 화면은 모두 /teams/{teamId}/... 이고, 주소가 지금 팀을 정한다(02_TeamSpace_spec.md "지금 팀").
@@ -341,6 +342,7 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
   });
 
   if (__NATIVE_APP__ && requireLogin) {
+    connectBackButton(router);
     // 앱 로그인은 페이지 이동 없이 끝나 여기서 화면을 옮긴다
     connectAppLogin((href) => void router.navigate({ href, replace: true, ignoreBlocker: true }));
   }

@@ -142,6 +142,24 @@ describe('새 연습실 등록(시트 안)', () => {
     expect(await screen.findByText('합정 A룸')).toBeInTheDocument();
   });
 
+  it('뒤로 갔다가 다시 등록으로 들어가면 쓰던 내용이 남아 있고, 시트를 닫으면 지운다', async () => {
+    const { sheet } = await openRegister();
+    typeIn(sheet, '이름', '홍대 C룸');
+    typeIn(sheet, '메모', '지하 1층');
+    fireEvent.click(within(sheet).getByRole('button', { name: '뒤로' }));
+    fireEvent.click(await within(sheet).findByRole('button', { name: '새 연습실 등록' }));
+    expect(await within(sheet).findByRole('textbox', { name: '이름' })).toHaveValue('홍대 C룸');
+    expect(within(sheet).getByRole('textbox', { name: '메모' })).toHaveValue('지하 1층');
+
+    fireEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(placeButton());
+    const again = await screen.findByRole('dialog', { name: '장소 고르기' });
+    fireEvent.click(await within(again).findByRole('button', { name: '새 연습실 등록' }));
+    expect(await within(again).findByRole('textbox', { name: '이름' })).toHaveValue('');
+    expect(within(again).getByRole('textbox', { name: '메모' })).toHaveValue('');
+  });
+
   it('이름만 써서 등록하면 비운 칸은 null로 보내고, 목록으로 돌아오지 않고 새 연습실을 고른 채로 시트를 닫는다', async () => {
     const { sheet, write } = await openRegister();
     typeIn(sheet, '이름', ' 홍대 C룸 ');

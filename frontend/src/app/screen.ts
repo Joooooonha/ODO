@@ -1,3 +1,5 @@
+import { setStatusBarText } from '../platform/device';
+
 // 화면마다의 바탕과 배치. DESIGN.md 6번 "화면 바탕과 묶음 영역", 7번 "휴대폰과 PC 대응"
 
 /** gray: 회색 바탕 화면(목록과 허브), white: 흰 바탕 화면(로그인, 입력), video: 영상 상세 */
@@ -24,4 +26,6 @@ export function applyThemeColor(background: ScreenBackground): void {
     document.head.appendChild(meta);
   }
   meta.content = THEME_COLORS[background];
+  // 앱에는 theme-color가 적용되지 않아 상태 표시줄의 글자색을 따로 정한다
+  if (__NATIVE_APP__) void setStatusBarText(background === 'video' ? 'light' : 'dark');
 }

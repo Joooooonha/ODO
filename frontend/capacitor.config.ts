@@ -7,6 +7,14 @@ const config: CapacitorConfig = {
   appId: 'site.odostudio.app',
   appName: 'ODO',
   webDir: 'dist-app',
+  // 정하지 않으면 다크 모드에서 화면 밖이 검게 보인다
+  backgroundColor: '#FFFFFF',
+  plugins: {
+    Keyboard: {
+      // iPhone 키보드의 둥근 귀퉁이 뒤를 위의 배경색으로 칠한다. 정하지 않으면 검게 보인다
+      autoBackdropColor: 'auto',
+    },
+  },
 };
 
 export default config;

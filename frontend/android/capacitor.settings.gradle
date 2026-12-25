@@ -10,3 +10,6 @@ project(':capacitor-app').projectDir = new File('../node_modules/.pnpm/@capacito
 
 include ':capacitor-browser'
 project(':capacitor-browser').projectDir = new File('../node_modules/.pnpm/@capacitor+browser@8.0.6_@capacitor+core@8.7.2/node_modules/@capacitor/browser/android')
+
+include ':capacitor-keyboard'
+project(':capacitor-keyboard').projectDir = new File('../node_modules/.pnpm/@capacitor+keyboard@8.0.7_@capacitor+core@8.7.2/node_modules/@capacitor/keyboard/android')
