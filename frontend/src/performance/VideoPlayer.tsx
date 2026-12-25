@@ -1,5 +1,5 @@
 import { useCanGoBack, useRouter } from '@tanstack/react-router';
-import { ArrowLeft, Maximize, Pause, Play } from 'lucide-react';
+import { ArrowLeft, Maximize, Minimize, Pause, Play } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -78,6 +78,7 @@ export function VideoPlayer({
   const [visible, setVisible] = useState(true);
   const [activity, setActivity] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [full, setFull] = useState(false);
   const [playerHeight, setPlayerHeight] = useState(0);
   const [ratio, setRatio] = useState<number | null>(null);
 
@@ -179,14 +180,33 @@ export function VideoPlayer({
       void player.requestFullscreen().catch(() => {});
       return;
     }
-    // 아이폰 사파리는 영상 요소만 전체 화면이 된다
-    (videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null)?.webkitEnterFullscreen?.();
+    // 아이폰은 영상 요소만 iOS 기본 플레이어로 전체 화면이 된다
+    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!video?.webkitEnterFullscreen) return;
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      video.webkitEnterFullscreen();
+      return;
+    }
+    // 보여 줄 장면을 아직 받지 않았으면 바로 열리지 않고, 재생할 때 열려도 가로로 돌리면 커지지 않는다. 재생이 시작된 다음에 연다
+    void video
+      .play()
+      .then(() => video.webkitEnterFullscreen?.())
+      .catch(() => {});
   }
 
+  const leaveFullscreen = () => void document.exitFullscreen().catch(() => {});
+
   function back() {
-    if (canGoBack) router.history.back();
+    if (full) leaveFullscreen();
+    else if (canGoBack) router.history.back();
     else void router.navigate({ href: fallback, replace: true });
   }
+
+  useEffect(() => {
+    const onChange = () => setFull(document.fullscreenElement != null);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
 
   // 화면 어디서든: 스페이스는 재생과 일시 정지, 좌우 화살표는 5초 이동. 입력칸이나 다른 컨트롤에 있을 때는 그쪽이 쓴다
   const latest = useRef({ togglePlay, seek, time, touch });
@@ -330,7 +350,8 @@ export function VideoPlayer({
         <div className={styles.overlay}>
           <div className={styles.top}>
             <IconButton label="뒤로" icon={ArrowLeft} tone="video" onClick={back} />
-            {controls && more}
+            {/* 더 보기 메뉴는 플레이어 밖에 그려져 전체 화면에서는 보이지 않는다 */}
+            {controls && !full && more}
           </div>
           {failed ? (
             <div className={styles.failed}>
@@ -363,11 +384,12 @@ export function VideoPlayer({
                 </button>
                 <div className={styles.bottom}>
                   <IconButton
-                    label="전체 화면"
-                    icon={Maximize}
+                    label={full ? '전체 화면 끝내기' : '전체 화면'}
+                    icon={full ? Minimize : Maximize}
                     tone="video"
                     onClick={() => {
-                      enterFullscreen();
+                      if (full) leaveFullscreen();
+                      else enterFullscreen();
                       touch();
                     }}
                   />

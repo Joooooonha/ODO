@@ -8,9 +8,13 @@ const OPEN_LAYER = ['dialog', 'alertdialog', 'menu']
   .map((role) => `[role=${role}]:not([data-ending-style], [data-testid=toast])`)
   .join();
 
-/** 시트의 다음 단계면 앞 단계로 가고, 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
+/** 영상이 전체 화면이면 전체 화면만 끝내고, 시트의 다음 단계면 앞 단계로 가고, 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
 export function connectBackButton(router: AnyRouter): void {
   void listenBackButton(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+      return;
+    }
     const layer = document.querySelector(OPEN_LAYER);
     // 시트의 다음 단계에만 있는 뒤로 버튼(Sheet의 onBack)
     const stepBack = layer?.querySelector<HTMLElement>('[data-sheet-back]');

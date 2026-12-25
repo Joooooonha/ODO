@@ -6,6 +6,7 @@ import { barStyle, emitBackButton, listening, native, resetNative, type Platform
 import { createQueryClient } from '../api/queryClient';
 import { createAppRouter } from '../app/router';
 import { expireSession } from '../auth/session';
+import { FakeMedia } from '../test/fakeMedia';
 import { refreshOk } from '../test/openApp';
 import { server } from '../test/server';
 import { testAccessToken } from '../test/tokens';
@@ -98,6 +99,7 @@ let history: RouterHistory | undefined;
 afterEach(() => {
   cleanup();
   history?.destroy();
+  FakeMedia.restore();
   document.documentElement.style.removeProperty(SAFE_AREA_TOP);
 });
 
@@ -168,6 +170,21 @@ describe('안드로이드 뒤로 가기', () => {
     const app = await visit('login', '/login');
     await pressBack(app);
     expect(native.closedBy).toEqual(['minimizeApp']);
+  });
+
+  it('영상이 전체 화면이면 전체 화면만 끝내고, 한 번 더 누르면 앞 화면으로 간다', async () => {
+    const fullscreen = FakeMedia.fullscreen();
+    const app = await visit('video-detail', '/teams', '/teams/7/videos/31');
+    fireEvent.click(await screen.findByRole('button', { name: '전체 화면' }));
+    expect(fullscreen.element()).toBe(screen.getByTestId('video-player'));
+
+    await pressBack(app);
+    expect(fullscreen.element()).toBeNull();
+    await expectScreen(app, 'video-detail', '/teams/7/videos/31');
+
+    await pressBack(app);
+    await expectScreen(app, 'no-team', '/teams');
+    expect(native.closedBy).toEqual([]);
   });
 
   it('쓰던 내용이 있으면 버릴지 묻고, "버리기"를 누르면 앞 화면으로 간다', async () => {

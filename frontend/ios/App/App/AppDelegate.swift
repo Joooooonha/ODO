@@ -11,6 +11,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
+    /// 앱의 창은 세로로 두고, 영상 전체 화면(iOS 기본 플레이어의 창)만 가로를 허용한다
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        window?.rootViewController is AppViewController ? .portrait : .allButUpsideDown
+    }
+
     func applicationWillResignActive(_ application: UIApplication) {
         // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
         // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.
