@@ -37,7 +37,7 @@ public interface RefreshTokenRepository {
 	/** 아직 쓰지 않은 토큰이면 쓴 것으로 표시하고 true. */
 	boolean markUsedIfUnused(long id, Instant now);
 
-	/** 그 family의 행을 모두 지우고 지운 수를 돌려준다. */
+	/** 그 family의 행을 모두 지우고 지운 수를 돌려준다. 동시에 갱신 중인 요청이 막 넣은 행도 지운다. */
 	int deleteAllInFamily(UUID familyId);
 
 	/** 만료 시각이 now 이전인 행을 지우고 지운 수를 돌려준다. */

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.odo.auth.application.AccessTokenIssuer;
 import com.odo.auth.application.RefreshTokenService;
@@ -206,6 +207,21 @@ class AppRefreshIntegrationTest extends FakeKakaoIntegrationTest {
 		}
 
 		@Test
+		@DisplayName("이어받은 T2가 쓰인 뒤 10초가 지난 T1이 동시에 여러 번 와도 모두 거부한다")
+		void concurrentTheft() throws Exception {
+			for (int round = 0; round < 10; round++) {
+				String t1 = appLogin().refreshToken();
+				rotate(rotate(t1));
+				clock.advance(AFTER_GRACE);
+
+				List<MockHttpServletResponse> responses = Concurrently.run(4, () -> refresh(t1));
+
+				assertThat(Concurrently.statuses(responses)).as("round %d", round).containsOnly(401);
+				assertThat(count("refresh_token")).as("round %d", round).isZero();
+			}
+		}
+
+		@Test
 		@DisplayName("다시 발급하며 쓴 것으로 표시한 T2가 10초 뒤에 오면 도난으로 보고 T3까지 무효로 한다")
 		void theftWhenReplacedTokenReturns() throws Exception {
 			String t1 = appLogin().refreshToken();
@@ -362,6 +378,20 @@ class AppRefreshIntegrationTest extends FakeKakaoIntegrationTest {
 
 			assertThat(count("refresh_token")).isZero();
 			assertRefreshFailed(t1);
+		}
+
+		@Test
+		@DisplayName("갱신과 동시에 로그아웃해도 새로 발급한 토큰이 남지 않는다")
+		void logoutDuringRefresh() throws Exception {
+			for (int round = 0; round < 20; round++) {
+				String token = appLogin().refreshToken();
+				AtomicInteger turn = new AtomicInteger();
+
+				Concurrently.run(2, () -> turn.getAndIncrement() == 0 ? refresh(token)
+						: postJson(APP_LOGOUT, Map.of("refreshToken", token)));
+
+				assertThat(count("refresh_token")).as("round %d", round).isZero();
+			}
 		}
 
 		@Test

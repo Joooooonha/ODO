@@ -84,9 +84,20 @@ class JdbcRefreshTokenRepository implements RefreshTokenRepository {
 				rs.getTimestamp("expires_at").toInstant(), usedAt == null ? null : usedAt.toInstant());
 	}
 
+	/**
+	 * 지울 행이 없을 때까지 반복한다. 갱신 중인 요청이 새 행을 넣고 커밋하기 전이면, DELETE는 그 요청이 잠근 옛 행을 기다렸다가
+	 * 지우지만 새 행은 보지 못한다. DELETE는 문장마다 그때까지 커밋된 행을 보므로(READ COMMITTED) 다음 문장이 새 행을 지운다.
+	 */
 	@Override
 	public int deleteAllInFamily(UUID familyId) {
-		return jdbc.update("DELETE FROM refresh_token WHERE family_id = ?", familyId);
+		int total = 0;
+		int deleted;
+		do {
+			deleted = jdbc.update("DELETE FROM refresh_token WHERE family_id = ?", familyId);
+			total += deleted;
+		}
+		while (deleted > 0);
+		return total;
 	}
 
 	@Override

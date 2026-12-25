@@ -62,7 +62,7 @@ public class AppRefreshTokenService {
 		if (!now.isAfter(token.usedAt().plus(RefreshTokenService.REUSE_GRACE))) {
 			return accessTokenOnly(token);
 		}
-		return reissue(token, now);
+		return reissue(token, hash, now);
 	}
 
 	/** 그 토큰이 속한 family를 모두 지운다. 없는 토큰이어도 예외 없이 끝난다. */
@@ -73,11 +73,14 @@ public class AppRefreshTokenService {
 	}
 
 	/** 10초가 지난 뒤에 다시 온, 이미 쓴 토큰. */
-	private RefreshResult reissue(RefreshToken token, Instant now) {
+	private RefreshResult reissue(RefreshToken token, String hash, Instant now) {
 		// 사용 시각을 먼저 옮겨 한 요청만 다시 발급하게 한다. 뒤이어 온 요청은 10초 유예에 들어간다.
 		// 이 순서가 아니면 늦게 온 요청이 막 발급한 토큰을 "안 쓰인 토큰"으로 보고 또 발급해 그 토큰이 무효가 된다.
 		if (!refreshTokenRepository.moveUsedAt(token.id(), token.usedAt(), now)) {
-			return accessTokenOnly(token);
+			// 옮기지 못한 이유는 둘이다. 다른 요청이 먼저 옮겼거나, 도난으로 보거나 로그아웃해 행을 지웠다. 지워졌으면 거부한다
+			return refreshTokenRepository.findByTokenHash(hash, RefreshTokenClient.APP)
+				.map(this::accessTokenOnly)
+				.orElseThrow(() -> new RefreshFailedException("동시에 온 다른 요청이 무효로 한 갱신 토큰"));
 		}
 		// 이어받은 토큰을 지우지 않고 쓴 것으로 표시해야, 그 토큰이 나중에 오면 도난으로 알 수 있다.
 		// 이어받은 토큰이 없으면 이 토큰은 다시 발급하며 무효로 한 것이다
