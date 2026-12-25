@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { LoginScreen } from '../account/LoginScreen';
 import { WelcomeScreen } from '../account/WelcomeScreen';
 import { createQueryClient } from '../api/queryClient';
+import { connectAppLogin, takeLaunchArrival } from '../auth/appLogin';
 import { loginHref, sanitizeRedirect } from '../auth/redirect';
 import { onSessionEnd, startSession, useSession } from '../auth/session';
 import { NotificationScreen } from '../notification/NotificationScreen';
@@ -64,6 +65,11 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     // 부품 확인 화면은 백엔드 없이 열 수 있게 로그인을 요구하지 않는다(운영 빌드에는 이 화면이 없다)
     if (__COMPONENT_GALLERY__ && location.pathname.startsWith('/dev/')) return;
     await startSession();
+    // 앱이 로그인 결과로 켜졌으면 도착할 화면(실패하면 로그인 화면)으로 보낸다
+    if (__NATIVE_APP__) {
+      const href = takeLaunchArrival();
+      if (href !== null) throw redirect({ href, replace: true });
+    }
     const { status } = useSession.getState();
     // 갱신을 확인하지 못했으면(5xx, 연결 실패) 로그인 화면으로 보내지 않는다. 껍데기가 "불러오지 못했어요"를 보여 준다
     if (status === 'unavailable') return;
@@ -333,6 +339,11 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
       </QueryClientProvider>
     ),
   });
+
+  if (__NATIVE_APP__ && requireLogin) {
+    // 앱 로그인은 페이지 이동 없이 끝나 여기서 화면을 옮긴다
+    connectAppLogin((href) => void router.navigate({ href, replace: true, ignoreBlocker: true }));
+  }
 
   if (requireLogin) {
     // 로그인이 끝나면(로그아웃, 만료) 화면이 들고 있던 서버 데이터를 비우고 로그인 화면으로 보낸다(12_Account_spec.md "내 정보")

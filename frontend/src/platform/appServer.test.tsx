@@ -6,6 +6,7 @@ import { getAccessToken, logout, startSession } from '../auth/session';
 import type { NotificationItem } from '../notification/notificationApi';
 import { runNotificationStream } from '../notification/notificationStream';
 import { apiError } from '../test/apiError';
+import { native, resetNative } from '../test/nativePlugins';
 import { eventText, notification } from '../test/notificationApi';
 import { openApp } from '../test/openApp';
 import { server } from '../test/server';
@@ -15,6 +16,15 @@ import { testAccessToken } from '../test/tokens';
 // 처리기를 운영 서버의 전체 주소로만 둬, 다른 주소로 보낸 요청은 응답을 받지 못한다.
 // 웹이 지금 출처를 쓰는 것은 기존 테스트가 확인한다(TeamTabScreen.test.tsx의 초대 링크, NotificationLive.test.tsx의 실시간 연결)
 
+vi.mock('@aparajita/capacitor-secure-storage', async () =>
+  (await import('../test/nativePlugins')).secureStorageModule(),
+);
+vi.mock('@capacitor/browser', async () => (await import('../test/nativePlugins')).browserModule());
+vi.mock('@capacitor/app', async () => (await import('../test/nativePlugins')).appModule());
+vi.mock('@capacitor/core', async (importOriginal) =>
+  (await import('../test/nativePlugins')).coreModule(await importOriginal()),
+);
+
 const APP_SERVER = 'https://odostudio.site';
 const url = (path: string) => `${APP_SERVER}${path}`;
 
@@ -23,6 +33,8 @@ let requests: string[] = [];
 
 beforeEach(() => {
   vi.stubGlobal('__NATIVE_APP__', true);
+  resetNative();
+  native.store.set('refreshToken', 'refresh-1');
   requests = [];
   server.events.on('request:start', ({ request }) => {
     requests.push(`${request.method} ${request.url}`);
@@ -34,15 +46,15 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'clipboard');
 });
 
-const refreshOk = http.post(url('/api/auth/refresh'), () =>
-  HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800 }),
+const refreshOk = http.post(url('/api/auth/app/refresh'), () =>
+  HttpResponse.json({ accessToken: testAccessToken(42), expiresIn: 1800, refreshToken: 'refresh-2' }),
 );
 
 /** 로그인하고, 그때까지의 요청 기록은 비운다 */
 async function signIn() {
   server.use(refreshOk);
   await startSession();
-  expect(requests).toEqual([`POST ${url('/api/auth/refresh')}`]);
+  expect(requests).toEqual([`POST ${url('/api/auth/app/refresh')}`]);
   requests = [];
 }
 
@@ -85,13 +97,18 @@ describe('앱: API 호출', () => {
       }),
     );
     expect(await api('/api/me')).toEqual({ id: 42 });
-    expect(requests).toEqual([`GET ${url('/api/me')}`, `POST ${url('/api/auth/refresh')}`, `GET ${url('/api/me')}`]);
+    expect(requests).toEqual([
+      `GET ${url('/api/me')}`,
+      `POST ${url('/api/auth/app/refresh')}`,
+      `GET ${url('/api/me')}`,
+    ]);
   });
 
   it('로그아웃은 운영 서버를 부른다', async () => {
-    server.use(http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })));
+    await signIn();
+    server.use(http.post(url('/api/auth/app/logout'), () => new HttpResponse(null, { status: 204 })));
     await logout();
-    expect(requests).toEqual([`POST ${url('/api/auth/logout')}`]);
+    expect(requests).toEqual([`POST ${url('/api/auth/app/logout')}`]);
   });
 });
 
@@ -162,7 +179,7 @@ describe('앱: 초대 링크', () => {
     openApp('/teams/7');
 
     // 화면이 뜨지 않으면 어느 주소를 불렀는지 보이게 첫 요청부터 확인한다
-    await vi.waitFor(() => expect(requests[0]).toBe(`POST ${url('/api/auth/refresh')}`));
+    await vi.waitFor(() => expect(requests[0]).toBe(`POST ${url('/api/auth/app/refresh')}`));
     const group = await screen.findByRole('region', { name: '초대 링크' });
     expect(within(group).getByText(url('/invite/q1w2e3r4'))).toBeInTheDocument();
     fireEvent.click(within(group).getByRole('button', { name: '복사' }));
@@ -174,18 +191,18 @@ describe('앱: 초대 링크', () => {
 
 describe('앱: 앱 열기', () => {
   it('운영 서버가 갱신을 401로 거절하면 로그인 화면을 보여 준다', async () => {
-    server.use(http.post(url('/api/auth/refresh'), () => apiError('REFRESH_FAILED', 401)));
+    server.use(http.post(url('/api/auth/app/refresh'), () => apiError('REFRESH_FAILED', 401)));
     const { router } = openApp('/');
-    await vi.waitFor(() => expect(requests).toEqual([`POST ${url('/api/auth/refresh')}`]));
-    expect(await screen.findByRole('link', { name: '카카오 로그인' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(requests).toEqual([`POST ${url('/api/auth/app/refresh')}`]));
+    expect(await screen.findByRole('button', { name: '카카오 로그인' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
 
   it('운영 서버에 닿지 못하면 로그인 화면 대신 "불러오지 못했어요"를 보여 준다', async () => {
-    server.use(http.post(url('/api/auth/refresh'), () => HttpResponse.error()));
+    server.use(http.post(url('/api/auth/app/refresh'), () => HttpResponse.error()));
     const { router } = openApp('/');
     expect(await screen.findByRole('heading', { name: '불러오지 못했어요' })).toBeInTheDocument();
-    expect(requests).toEqual([`POST ${url('/api/auth/refresh')}`]);
+    expect(requests).toEqual([`POST ${url('/api/auth/app/refresh')}`]);
     expect(router.state.location.pathname).toBe('/');
   });
 });

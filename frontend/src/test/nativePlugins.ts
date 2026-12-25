@@ -1,0 +1,119 @@
+import { vi } from 'vitest';
+
+// 앱에서만 쓰는 네이티브 플러그인의 가짜(15_MobileApp_spec.md "로그인 창과 앱으로 돌아오기", "앱의 토큰 보관").
+// 테스트 파일의 vi.mock 팩토리가 `await import('../test/nativePlugins')`로 이 파일의 *Module()을 쓴다.
+
+export type Platform = 'android' | 'ios';
+/** iOS 로그인 창의 결과. wait는 사용자가 창을 보고 있는 상태다 */
+export type LoginWindowResult = { kind: 'url'; url: string } | { kind: 'cancel' | 'error' | 'wait' };
+
+type Listener = (event?: unknown) => void;
+
+function initial(platform: Platform) {
+  return {
+    platform,
+    /** 보안 저장소의 내용 */
+    store: new Map<string, unknown>(),
+    /** 보안 저장소에 저장하려 한 기록 */
+    sets: [] as { key: string; data: unknown; convertDate: unknown; sync: unknown; access: unknown }[],
+    /** Browser.open 기록. pendingLogin은 창을 연 순간 저장돼 있던 값이다 */
+    opened: [] as { url: string; pendingLogin: unknown }[],
+    closeCount: 0,
+    loginWindowCalls: [] as { url: string; callbackScheme: string }[],
+    loginWindowResult: { kind: 'wait' } as LoginWindowResult,
+    launchUrl: null as string | null,
+    fail: { get: false, set: [] as string[], open: false, close: false },
+    holds: new Map<string, Promise<void>>(),
+    listeners: new Map<string, Set<Listener>>(),
+  };
+}
+
+export let native = initial('android');
+
+export function resetNative(platform: Platform = 'android') {
+  native = initial(platform);
+}
+
+/** 이 키의 저장을 돌려주는 함수를 부를 때까지 멈춘다 */
+export function holdSet(key: string) {
+  let release!: () => void;
+  native.holds.set(key, new Promise<void>((resolve) => (release = resolve)));
+  return release;
+}
+
+export const listening = (event: string) => (native.listeners.get(event)?.size ?? 0) > 0;
+
+const emit = (event: string, payload?: unknown) => native.listeners.get(event)?.forEach((listen) => listen(payload));
+
+export const emitAppUrl = (url: string) => emit('appUrlOpen', { url });
+export const emitBrowserFinished = () => emit('browserFinished');
+
+async function addListener(event: string, listener: Listener) {
+  const listeners = native.listeners.get(event) ?? new Set<Listener>();
+  native.listeners.set(event, listeners.add(listener));
+  return { remove: async () => void listeners.delete(listener) };
+}
+
+export function secureStorageModule() {
+  return {
+    KeychainAccess: { afterFirstUnlockThisDeviceOnly: 3 },
+    SecureStorage: {
+      get: vi.fn(async (key: string) => {
+        if (native.fail.get) throw new Error('secure storage read failed');
+        return structuredClone(native.store.get(key) ?? null);
+      }),
+      set: vi.fn(async (key: string, data: unknown, convertDate?: unknown, sync?: unknown, access?: unknown) => {
+        native.sets.push({ key, data: structuredClone(data), convertDate, sync, access });
+        await native.holds.get(key);
+        if (native.fail.set.includes(key)) throw new Error('secure storage write failed');
+        native.store.set(key, structuredClone(data));
+      }),
+      remove: vi.fn(async (key: string) => native.store.delete(key)),
+    },
+  };
+}
+
+export function browserModule() {
+  return {
+    Browser: {
+      open: vi.fn(async ({ url }: { url: string }) => {
+        if (native.fail.open) throw new Error('browser open failed');
+        native.opened.push({ url, pendingLogin: structuredClone(native.store.get('pendingLogin')) });
+      }),
+      close: vi.fn(async () => {
+        native.closeCount += 1;
+        if (native.fail.close) throw new Error('browser close failed');
+      }),
+      addListener,
+    },
+  };
+}
+
+export function appModule() {
+  return {
+    App: {
+      addListener,
+      getLaunchUrl: vi.fn(async () => (native.launchUrl === null ? undefined : { url: native.launchUrl })),
+    },
+  };
+}
+
+const loginWindow = {
+  open: async (options: { url: string; callbackScheme: string }) => {
+    native.loginWindowCalls.push(options);
+    const result = native.loginWindowResult;
+    if (result.kind === 'url') return { url: result.url };
+    if (result.kind === 'cancel') return {};
+    if (result.kind === 'error') throw new Error('login window failed');
+    return new Promise<never>(() => {});
+  },
+};
+
+export function coreModule(actual: typeof import('@capacitor/core')) {
+  return {
+    ...actual,
+    Capacitor: { ...actual.Capacitor, getPlatform: () => native.platform, isNativePlatform: () => true },
+    registerPlugin: (...args: Parameters<typeof actual.registerPlugin>) =>
+      args[0] === 'LoginWindow' ? loginWindow : actual.registerPlugin(...args),
+  };
+}
