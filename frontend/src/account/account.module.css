@@ -35,6 +35,10 @@
   justify-content: center;
   gap: var(--space-2);
   min-height: 48px;
+  /* 앱은 링크 대신 button이다 */
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   border-radius: var(--radius-md);
   background: var(--color-kakao-bg);
   color: var(--color-kakao-text);

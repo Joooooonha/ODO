@@ -185,12 +185,21 @@ importers:
 
   .:
     dependencies:
+      '@aparajita/capacitor-secure-storage':
+        specifier: 8.0.1
+        version: 8.0.1
       '@base-ui/react':
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@capacitor/android':
         specifier: 8.7.2
         version: 8.7.2(@capacitor/core@8.7.2)
+      '@capacitor/app':
+        specifier: 8.1.3
+        version: 8.1.3(@capacitor/core@8.7.2)
+      '@capacitor/browser':
+        specifier: 8.0.6
+        version: 8.0.6(@capacitor/core@8.7.2)
       '@capacitor/core':
         specifier: 8.7.2
         version: 8.7.2
@@ -311,6 +320,10 @@ packages:
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
+
+  '@aparajita/capacitor-secure-storage@8.0.1':
+    resolution: {integrity: sha512-NSYIQtH6TyBgL3myumQGcCE3iecq2PtGNFlGxl1fJKEU37Dv5DudzDlwg42cgbVxCm1ay72g4X7rTSAvKULsVg==}
+    engines: {node: '>=20.0.0'}
 
   '@apideck/better-ajv-errors@0.3.7':
     resolution: {integrity: sha512-TajUJwGWbDwkCx/CZi7tRE8PVB7simCvKJfHUsSdvps+aTM/PDPP4gkLmKnc+x3CE//y9i/nj74GqdL/hwk7Iw==}
@@ -863,6 +876,16 @@ packages:
     peerDependencies:
       '@capacitor/core': ^8.7.0
 
+  '@capacitor/app@8.1.3':
+    resolution: {integrity: sha512-l7s3dQeu2ot0c5elG8x9XROWt7fZbi7QumvrZTnh38h/4mdy3ZweLbi9V7gwH8EgkpzFd6iWrwXW5pFUrS+r1Q==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capacitor/browser@8.0.6':
+    resolution: {integrity: sha512-oNFPNRlu9Bw5hXvb0j+bUlOw8eE3NURoIhxGM87UmdMA+eMoPUL19OEKna0qRlELbrQ4hkZO06JIuwT5Aj6Txw==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
   '@capacitor/cli@8.7.2':
     resolution: {integrity: sha512-mLRyzNS5lCsg7IygoxKryRSHniGs77Uw2UurXc63cve95oNfmba6KlMAfxY847VhIB96XQfuEZ6TRFhD6izreg==}
     engines: {node: '>=22.0.0'}
@@ -875,6 +898,11 @@ packages:
     resolution: {integrity: sha512-N4xZ+yfH97ASNHBj7FzDlnDlKzQ9PPuoJ/8xNlCe79LtseIeQVwg31nxftYvV/6VNC8LbbBo89smoPTpnj4qig==}
     peerDependencies:
       '@capacitor/core': ^8.7.0
+
+  '@capacitor/keyboard@8.0.7':
+    resolution: {integrity: sha512-FRNTa327FMv2BGxnXTjoIv5LBI5N0ITsFTGG53yF90zC+TdUBPUsB5IyH/73+Du4Xq0Xn42y5AbZ8FllshLiNg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   '@csstools/css-calc@3.4.4':
     resolution: {integrity: sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==}
@@ -3680,6 +3708,14 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
+  '@aparajita/capacitor-secure-storage@8.0.1':
+    dependencies:
+      '@capacitor/android': 8.7.2(@capacitor/core@8.7.2)
+      '@capacitor/app': 8.1.3(@capacitor/core@8.7.2)
+      '@capacitor/core': 8.7.2
+      '@capacitor/ios': 8.7.2(@capacitor/core@8.7.2)
+      '@capacitor/keyboard': 8.0.7(@capacitor/core@8.7.2)
+
   '@apideck/better-ajv-errors@0.3.7(ajv@8.20.0)':
     dependencies:
       ajv: 8.20.0
@@ -4394,6 +4430,14 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.7.2
 
+  '@capacitor/app@8.1.3(@capacitor/core@8.7.2)':
+    dependencies:
+      '@capacitor/core': 8.7.2
+
+  '@capacitor/browser@8.0.6(@capacitor/core@8.7.2)':
+    dependencies:
+      '@capacitor/core': 8.7.2
+
   '@capacitor/cli@8.7.2':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
@@ -4422,6 +4466,10 @@ snapshots:
       tslib: 2.9.1
 
   '@capacitor/ios@8.7.2(@capacitor/core@8.7.2)':
+    dependencies:
+      '@capacitor/core': 8.7.2
+
+  '@capacitor/keyboard@8.0.7(@capacitor/core@8.7.2)':
     dependencies:
       '@capacitor/core': 8.7.2
 
@@ -6127,7 +6175,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.0
+      brace-expansion: 5.1.6
 
   minimatch@11.0.22:
     dependencies:
