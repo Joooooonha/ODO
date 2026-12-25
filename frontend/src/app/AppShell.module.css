@@ -22,10 +22,9 @@
   background: var(--color-video-bg);
 }
 
-/* 상단 바(하위 화면, 팀 바꾸기)와 영상 상세는 스스로 띠 아래에서 시작한다. 나머지 화면만 내려 준다 */
-.shell:not([data-background='video']):not(
-    :has(:global([data-testid='page-header']), :global([data-testid='team-bar']))
-  ) {
+/* 상단 바(하위 화면, 팀 바꾸기)와 영상 상세는 스스로 띠 아래에서 시작한다. 나머지 화면만 내려 준다.
+   팀 바꾸기 바는 팀 목록을 받은 뒤에야 그려지므로, 그려졌는지가 아니라 두는 화면인지로 가른다 */
+.shell:not([data-background='video'], [data-team-bar]):not(:has(:global([data-testid='page-header']))) {
   padding-top: env(safe-area-inset-top);
 }
 

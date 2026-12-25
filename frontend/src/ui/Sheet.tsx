@@ -13,7 +13,7 @@ interface SheetProps {
   children: ReactNode;
   /** 시트 아래 고정 영역(주요 버튼). PC에서는 대화상자 맨 아래에 둔다 */
   footer?: ReactNode;
-  /** 시트 안의 다음 단계일 때: 왼쪽 위 뒤로 버튼을 누르면 앞 단계로 내용을 바꾼다(새 시트를 띄우지 않는다) */
+  /** 시트 안의 다음 단계일 때: 왼쪽 위 뒤로 버튼이나 안드로이드 뒤로 가기를 누르면 앞 단계로 내용을 바꾼다(새 시트를 띄우지 않는다) */
   onBack?: () => void;
   /** 열리거나 닫히는 움직임이 다 끝났을 때 */
   onOpenChangeComplete?: (open: boolean) => void;
@@ -46,7 +46,7 @@ export function Sheet({
         <Dialog.Popup className={styles.sheet} initialFocus={initialFocus} finalFocus={returnFocus ? opener : false}>
           <div data-testid="sheet-handle" aria-hidden="true" className={styles.handle} />
           <div className={styles.header}>
-            {onBack && <IconButton label="뒤로" icon={ArrowLeft} onClick={onBack} />}
+            {onBack && <IconButton label="뒤로" icon={ArrowLeft} onClick={onBack} data-sheet-back="" />}
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
             <Dialog.Close render={<IconButton label="닫기" icon={X} />} />
           </div>

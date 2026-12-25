@@ -75,7 +75,12 @@ function ShellView({ teams }: { teams: MyTeam[] | undefined }) {
   }, [accountId, pathTeamId]);
 
   return (
-    <div className={styles.shell} data-background={background} data-bottom-nav={showBottomNav || undefined}>
+    <div
+      className={styles.shell}
+      data-background={background}
+      data-bottom-nav={showBottomNav || undefined}
+      data-team-bar={showTeamBar || undefined}
+    >
       {nav && <TopBar state={nav} teamId={teamId} teamName={teamName} teams={teams} />}
       {showTeamBar && <TeamBar teams={teams} teamId={teamId} teamName={teamName} section={nav.section} />}
       <OfflineBanner />

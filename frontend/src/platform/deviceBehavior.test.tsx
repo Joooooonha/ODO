@@ -229,6 +229,52 @@ describe('안드로이드 뒤로 가기', () => {
     expect(native.closedBy).toEqual([]);
   });
 
+  /** 일정 만들기에서 시트를 연다. 시트에는 앞 단계와 다음 단계가 있다 */
+  async function openStepSheet(field: RegExp, title: string) {
+    server.use(
+      http.get(`${APP_SERVER}/api/teams/7/practice-rooms`, () =>
+        HttpResponse.json([{ id: 3, name: '합정 A룸', address: null }]),
+      ),
+      http.get(`${APP_SERVER}/api/teams/7/members`, () =>
+        HttpResponse.json([
+          { accountId: 42, name: '박준하', generation: 24, role: 'LEADER' },
+          { accountId: 50, name: '김서연', generation: 23, role: 'MEMBER' },
+        ]),
+      ),
+      http.get(`${APP_SERVER}/api/teams/7/performances`, () => HttpResponse.json([])),
+    );
+    const app = await visit('schedule-new', '/teams', '/teams/7/schedules/new');
+    fireEvent.click(await screen.findByRole('button', { name: field }));
+    return { app, sheet: await screen.findByRole('dialog', { name: title }) };
+  }
+
+  it('시트의 다음 단계에서는 앞 단계로 가고, 다시 누르면 시트를 닫는다', async () => {
+    const { app, sheet } = await openStepSheet(/^장소/, '장소 고르기');
+    fireEvent.click(await within(sheet).findByRole('button', { name: '새 연습실 등록' }));
+    fireEvent.change(await within(sheet).findByRole('textbox', { name: '이름' }), { target: { value: '홍대 C룸' } });
+
+    await pressBack(app);
+    expect(await screen.findByRole('dialog', { name: '장소 고르기' })).toBeInTheDocument();
+    expect(await screen.findByText('합정 A룸')).toBeInTheDocument();
+
+    await pressBack(app);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(path(app)).toBe('/teams/7/schedules/new');
+    expect(native.closedBy).toEqual([]);
+  });
+
+  it('공연 명단 불러오기에서 누르면 고르던 필수 참여자가 남아 있는 앞 단계로 간다', async () => {
+    const { app, sheet } = await openStepSheet(/^필수 참여자/, '필수 참여자');
+    fireEvent.click(await within(sheet).findByRole('checkbox', { name: /김서연/ }));
+    fireEvent.click(within(sheet).getByRole('button', { name: '공연 명단 불러오기' }));
+    await screen.findByRole('dialog', { name: '공연 명단 불러오기' });
+
+    await pressBack(app);
+    const back = await screen.findByRole('dialog', { name: '필수 참여자' });
+    expect(await within(back).findByRole('checkbox', { name: /김서연/ })).toBeChecked();
+    expect(native.closedBy).toEqual([]);
+  });
+
   // 토스트도 role이 dialog라, 열린 창으로 세면 떠 있는 3~5초 동안 뒤로 가기가 듣지 않는다
   it('토스트가 떠 있어도 앞 화면으로 간다', async () => {
     const app = await visit('team-new', '/teams', '/teams/new');

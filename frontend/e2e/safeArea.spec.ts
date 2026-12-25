@@ -158,6 +158,34 @@ test.describe('안전 영역이 있는 휴대폰', () => {
     expect((await page.getByTestId('screen-team').boundingBox())?.y, '첫 내용').toBe(TEAM_BAR_HEIGHT + INSETS.top);
   });
 
+  // 상단 바는 팀 목록을 받은 뒤에 그려지지만, 자리는 그전부터 잡아 둔다
+  for (const { name, fail } of [
+    { name: '늦게 받아도', fail: false },
+    { name: '받지 못해도', fail: true },
+  ]) {
+    test(`팀 목록을 ${name} 내용의 위치가 같다`, async ({ page }) => {
+      await mock(page, 'authed');
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/\/api\/teams$/, async (route) => {
+        if (fail) return route.fulfill({ status: 500, json: { code: 'SERVER_ERROR' } });
+        await held;
+        return route.fallback();
+      });
+      await page.goto('/teams/7');
+      const content = page.getByTestId('content-column');
+      await content.waitFor();
+      await page.waitForTimeout(700);
+      await expect(page.getByTestId('team-bar')).toHaveCount(0);
+      expect((await content.boundingBox())?.y, '팀 목록이 없을 때').toBe(TEAM_BAR_HEIGHT + INSETS.top);
+
+      if (fail) return;
+      release();
+      await page.getByTestId('team-bar').waitFor();
+      expect((await content.boundingBox())?.y, '팀 목록을 받은 뒤').toBe(TEAM_BAR_HEIGHT + INSETS.top);
+    });
+  }
+
   test('상단 바가 없는 화면에서도 연결 끊김 안내가 시계에 가리지 않는다', async ({ page }) => {
     await open(page, { path: '/', ready: testId('screen-home') });
     await scrollDown(page);

@@ -8,10 +8,15 @@ const OPEN_LAYER = ['dialog', 'alertdialog', 'menu']
   .map((role) => `[role=${role}]:not([data-ending-style], [data-testid=toast])`)
   .join();
 
-/** 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
+/** 시트의 다음 단계면 앞 단계로 가고, 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
 export function connectBackButton(router: AnyRouter): void {
   void listenBackButton(() => {
-    if (document.querySelector(OPEN_LAYER)) {
+    const layer = document.querySelector(OPEN_LAYER);
+    // 시트의 다음 단계에만 있는 뒤로 버튼(Sheet의 onBack)
+    const stepBack = layer?.querySelector<HTMLElement>('[data-sheet-back]');
+    if (stepBack) {
+      stepBack.click();
+    } else if (layer) {
       // 창마다 닫는 함수를 모으지 않고, 모든 창이 받는 Esc를 보낸다
       (document.activeElement ?? document.body).dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
