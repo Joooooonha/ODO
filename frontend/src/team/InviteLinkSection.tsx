@@ -2,6 +2,7 @@ import { useSession } from '../auth/session';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorMessage } from '../api/errorMessage';
+import { serverUrl } from '../platform/serverUrl';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { LoadFailed } from '../ui/LoadFailed';
@@ -36,7 +37,7 @@ export function InviteLinkSection({ teamId }: { teamId: number }) {
     );
   }
   if (!code.data) return null;
-  const link = `${window.location.origin}/invite/${code.data.inviteCode}`;
+  const link = serverUrl(`/invite/${code.data.inviteCode}`);
 
   async function copy() {
     try {

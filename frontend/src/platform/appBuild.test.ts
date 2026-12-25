@@ -81,6 +81,11 @@ describe('웹 빌드', () => {
   it('Capacitor 코드가 들어가지 않는다', () => {
     expect(filesContaining(webDir, /\.(js|html|css)$/, /capacitor/i)).toEqual([]);
   });
+
+  // 웹은 화면을 연 출처를 그대로 부른다
+  it('운영 서버 주소가 들어가지 않는다', () => {
+    expect(filesContaining(webDir, /\.(js|html)$/, /https:\/\/odostudio\.site/)).toEqual([]);
+  });
 });
 
 // 화면 파일이 이미 앱 안에 있고, 옛 화면이 캐시에 남으면 앱을 업데이트해도 바뀌지 않을 수 있다
@@ -106,6 +111,11 @@ describe('앱 빌드', () => {
       expect(url).not.toMatch(/^([a-z][a-z0-9+.-]*:|\/\/)/i);
       expect(existsSync(join(appDir, url.split(/[?#]/)[0]!)), url).toBe(true);
     }
+  });
+
+  it('스크립트에 운영 서버 주소(https://odostudio.site)가 들어간다', () => {
+    const found = filesContaining(appDir, /\.(js|html)$/, /https:\/\/odostudio\.site/);
+    expect(found.filter((file) => file.endsWith('.js'))).not.toEqual([]);
   });
 });
 
