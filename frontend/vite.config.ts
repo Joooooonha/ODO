@@ -12,64 +12,75 @@ const SERVER_PATHS = [/^\/api\//, /^\/oauth2\//, /^\/login\/oauth2\//];
 
 // 부품 확인 화면(/dev/components)을 넣을지. 개발 서버와 브라우저 테스트 빌드(VITE_COMPONENT_GALLERY=true)에만 넣는다.
 // 빌드할 때 값이 true나 false로 박혀, 운영 빌드에서는 그 화면 코드가 통째로 빠진다(src/dev/gallery.ts)
-export default defineConfig(({ command }) => ({
-  define: {
-    __COMPONENT_GALLERY__: JSON.stringify(command === 'serve' || process.env.VITE_COMPONENT_GALLERY === 'true'),
-  },
-  plugins: [
-    react(),
-    VitePWA({
-      // 새 버전을 바로 적용하지 않는다. 새 서비스 워커는 열린 화면이 모두 닫힌 뒤, 다음에 앱을 열 때 적용된다.
-      // 바로 새로 고치면 올리는 중인 영상이 끊기기 때문이다(00_ServiceOverview_spec.md "프론트엔드").
-      registerType: 'prompt',
-      injectRegister: 'script',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
-      manifest: {
-        name: 'ODO',
-        short_name: 'ODO',
-        description: '댄스 동아리 연습팀의 공연 준비',
-        lang: 'ko',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        // 첫 화면(회색 바탕)에 맞춘다. 화면마다의 상태 표시줄 색은 앱이 theme-color로 바꾼다(DESIGN.md 7번)
-        background_color: '#F5F5F5',
-        theme_color: '#F5F5F5',
-        icons: [
-          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/pwa-512x512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
-      workbox: {
-        // 앱 껍데기만 미리 받아 둔다. 글꼴 조각은 필요한 것만 받으므로 미리 받지 않는다.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: SERVER_PATHS,
-        // API 응답과 영상(R2)은 캐시하지 않는다. 받아 온 글꼴 조각만 캐시한다(DESIGN.md 3번).
-        runtimeCaching: [
-          {
-            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.endsWith('.woff2'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'odo-fonts',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-        ],
-      },
-    }),
-  ],
-  server: {
-    proxy: {
-      '/api': { target: BACKEND, changeOrigin: false },
-      '/oauth2': { target: BACKEND, changeOrigin: false },
-      '/login/oauth2': { target: BACKEND, changeOrigin: false },
+//
+// 앱 빌드(--mode app)는 같은 화면을 Capacitor 앱에 넣으려고 dist-app/에 따로 만든다(15_MobileApp_spec.md "웹과 앱의 코드 나누기").
+// 화면 파일이 이미 앱 안에 있고, 옛 화면이 캐시에 남으면 앱을 업데이트해도 바뀌지 않을 수 있어 PWA를 넣지 않는다.
+export default defineConfig(({ command, mode }) => {
+  const nativeApp = mode === 'app';
+  return {
+    define: {
+      __COMPONENT_GALLERY__: JSON.stringify(
+        !nativeApp && (command === 'serve' || process.env.VITE_COMPONENT_GALLERY === 'true'),
+      ),
+      __NATIVE_APP__: JSON.stringify(nativeApp),
     },
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
-  },
-}));
+    build: { outDir: nativeApp ? 'dist-app' : 'dist' },
+    plugins: [
+      react(),
+      !nativeApp &&
+        VitePWA({
+          // 새 버전을 바로 적용하지 않는다. 새 서비스 워커는 열린 화면이 모두 닫힌 뒤, 다음에 앱을 열 때 적용된다.
+          // 바로 새로 고치면 올리는 중인 영상이 끊기기 때문이다(00_ServiceOverview_spec.md "프론트엔드").
+          registerType: 'prompt',
+          injectRegister: 'script',
+          includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+          manifest: {
+            name: 'ODO',
+            short_name: 'ODO',
+            description: '댄스 동아리 연습팀의 공연 준비',
+            lang: 'ko',
+            start_url: '/',
+            scope: '/',
+            display: 'standalone',
+            // 첫 화면(회색 바탕)에 맞춘다. 화면마다의 상태 표시줄 색은 앱이 theme-color로 바꾼다(DESIGN.md 7번)
+            background_color: '#F5F5F5',
+            theme_color: '#F5F5F5',
+            icons: [
+              { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+              { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+              { src: '/pwa-512x512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            ],
+          },
+          workbox: {
+            // 앱 껍데기만 미리 받아 둔다. 글꼴 조각은 필요한 것만 받으므로 미리 받지 않는다.
+            globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+            navigateFallback: '/index.html',
+            navigateFallbackDenylist: SERVER_PATHS,
+            // API 응답과 영상(R2)은 캐시하지 않는다. 받아 온 글꼴 조각만 캐시한다(DESIGN.md 3번).
+            runtimeCaching: [
+              {
+                urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.endsWith('.woff2'),
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'odo-fonts',
+                  expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                },
+              },
+            ],
+          },
+        }),
+    ],
+    server: {
+      proxy: {
+        '/api': { target: BACKEND, changeOrigin: false },
+        '/oauth2': { target: BACKEND, changeOrigin: false },
+        '/login/oauth2': { target: BACKEND, changeOrigin: false },
+      },
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
+    },
+  };
+});
