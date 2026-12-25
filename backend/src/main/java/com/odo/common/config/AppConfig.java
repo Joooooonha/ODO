@@ -14,7 +14,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({ OdoProperties.class, CryptoProperties.class, ClockProperties.class,
-		VoteProperties.class, PracticeVideoProperties.class, NotificationProperties.class })
+		VoteProperties.class, PracticeVideoProperties.class, NotificationProperties.class,
+		AppClientProperties.class })
 @EnableScheduling
 public class AppConfig {
 

@@ -6,14 +6,19 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import javax.crypto.spec.SecretKeySpec;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 
 import com.odo.auth.infrastructure.security.CookieOAuth2AuthorizationRequestRepository;
+import com.odo.auth.presentation.AppLoginFailureHandler;
+import com.odo.auth.presentation.AppLoginSuccessHandler;
 import com.odo.auth.presentation.LoginFailureHandler;
 import com.odo.auth.presentation.LoginSuccessHandler;
 import com.odo.auth.presentation.RefreshTokenCookies;
+import com.odo.common.config.AppClientProperties;
 import com.odo.common.config.OdoProperties;
 import com.odo.common.crypto.SignedCookieCodec;
 import com.odo.common.error.ErrorResponse;
@@ -24,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
@@ -45,7 +51,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * <ul>
  * <li>서버 세션을 쓰지 않는다. 카카오 로그인의 state는 서명된 쿠키에 둔다.</li>
  * <li>접근 토큰은 Authorization 헤더의 JWT. 서명과 만료만 확인하고 DB를 조회하지 않는다.</li>
- * <li>갱신과 로그아웃(/api/auth/**)은 갱신 토큰 쿠키로만 동작한다.</li>
+ * <li>갱신과 로그아웃(/api/auth/**)은 접근 토큰 없이 갱신 토큰으로만 동작한다. 웹은 쿠키, 앱(/api/auth/app/**)은 본문으로 받는다.</li>
+ * <li>앱에서 시작한 카카오 로그인은 일회용 코드를 담아 앱으로 돌려보낸다(15_MobileApp_spec.md).</li>
  * <li>헬스 체크(/actuator/**)는 로그인 없이 연다. 관리용 포트에만 있다.</li>
  * </ul>
  */
@@ -62,8 +69,9 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http,
 			CookieOAuth2AuthorizationRequestRepository authorizationRequestRepository,
-			LoginSuccessHandler loginSuccessHandler, LoginFailureHandler loginFailureHandler, JwtDecoder jwtDecoder)
-			throws Exception {
+			LoginSuccessHandler loginSuccessHandler, LoginFailureHandler loginFailureHandler,
+			AppLoginSuccessHandler appLoginSuccessHandler, AppLoginFailureHandler appLoginFailureHandler,
+			JwtDecoder jwtDecoder) throws Exception {
 		AuthenticationEntryPoint unauthenticated = (request, response, exception) -> {
 			response.setStatus(HttpStatus.UNAUTHORIZED.value());
 			response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -96,8 +104,12 @@ public class SecurityConfig {
 				.authorizationEndpoint(endpoint -> endpoint.authorizationRequestRepository(authorizationRequestRepository))
 				// 카카오 토큰은 로그인 뒤 쓰지 않으므로 서버 메모리에 남기지 않는다
 				.authorizedClientRepository(new NoOpOAuth2AuthorizedClientRepository())
-				.successHandler(loginSuccessHandler)
-				.failureHandler(loginFailureHandler))
+				// 앱에서 시작한 로그인은 앱으로 돌려보낸다
+				.successHandler((request, response, authentication) -> (isAppLogin(request) ? appLoginSuccessHandler
+						: loginSuccessHandler).onAuthenticationSuccess(request, response, authentication))
+				.failureHandler((request, response, exception) -> (isAppLogin(request) ? appLoginFailureHandler
+						: loginFailureHandler).onAuthenticationFailure(request, response, exception)))
+			.addFilterBefore(new AppLoginStartFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
 			.oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.decoder(jwtDecoder))
 				.bearerTokenResolver(bearerTokenResolver())
 				.authenticationEntryPoint(unauthenticated))
@@ -127,9 +139,13 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	CorsConfigurationSource corsConfigurationSource(OdoProperties properties) {
+	CorsConfigurationSource corsConfigurationSource(OdoProperties properties, AppClientProperties appProperties) {
 		CorsConfiguration cors = new CorsConfiguration();
-		cors.setAllowedOrigins(List.of(properties.frontendBaseUrl()));
+		// 웹 프론트와, 화면 파일을 안에 담은 모바일 앱의 출처
+		cors.setAllowedOrigins(Stream.concat(Stream.of(properties.frontendBaseUrl()), appProperties.allowedOrigins().stream())
+			.toList());
+		// 사전 요청 결과를 기억하게 해 앱의 API 요청마다 사전 요청이 붙지 않게 한다
+		cors.setMaxAge(Duration.ofHours(2));
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		// Last-Event-ID: 알림 실시간 연결이 마지막으로 받은 순번을 보낸다. 허락하지 않으면 브라우저가 사전 요청에서 연결을 막는다
 		// (11_Notification_spec.md의 "실시간 연결").
@@ -139,6 +155,11 @@ public class SecurityConfig {
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", cors);
 		return source;
+	}
+
+	/** OAuth 상태 쿠키에 challenge가 있었으면 앱에서 시작한 로그인이다. 쿠키가 없으면 알 수 없어 웹으로 본다. */
+	private static boolean isAppLogin(HttpServletRequest request) {
+		return request.getAttribute(CookieOAuth2AuthorizationRequestRepository.APP_CHALLENGE_ATTRIBUTE) != null;
 	}
 
 	/**

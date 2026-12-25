@@ -8,6 +8,7 @@ import java.util.UUID;
  * usedAt이 null이면 아직 쓰지 않은 토큰이다.
  */
 public record RefreshToken(
+		long id,
 		long accountId,
 		UUID familyId,
 		Instant expiresAt,

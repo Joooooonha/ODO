@@ -13,9 +13,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jayway.jsonpath.JsonPath;
 import com.odo.auth.application.RefreshTokenService.RefreshResult;
+import com.odo.support.Concurrently;
 import com.odo.support.DatabaseCleaner;
 import com.odo.support.IntegrationTest;
 import com.odo.support.MutableClock;
@@ -271,6 +273,20 @@ class RefreshTokenIntegrationTest {
 
 			assertThat(TestCookies.requireSetCookieHeader(result.getResponse(), COOKIE)).contains("Max-Age=0");
 			assertRefreshFailed(refresh(token).andReturn());
+		}
+
+		@Test
+		@DisplayName("갱신과 동시에 로그아웃해도 새로 발급한 토큰이 남지 않는다")
+		void logoutDuringRefresh() throws Exception {
+			for (int round = 0; round < 20; round++) {
+				Cookie cookie = new Cookie(COOKIE, refreshTokenService.issueForNewLogin(accountId));
+				AtomicInteger turn = new AtomicInteger();
+
+				Concurrently.run(2, () -> mockMvc
+					.perform(post(turn.getAndIncrement() == 0 ? "/api/auth/refresh" : "/api/auth/logout").cookie(cookie)));
+
+				assertThat(countTokens()).as("round %d", round).isZero();
+			}
 		}
 
 		@Test
