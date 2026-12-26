@@ -2,6 +2,7 @@ package com.odo.common.config;
 
 import java.time.Clock;
 
+import com.odo.appversion.application.AppVersionProperties;
 import com.odo.common.crypto.CryptoProperties;
 import com.odo.common.time.ClockProperties;
 import com.odo.notification.application.NotificationProperties;
@@ -15,7 +16,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({ OdoProperties.class, CryptoProperties.class, ClockProperties.class,
 		VoteProperties.class, PracticeVideoProperties.class, NotificationProperties.class,
-		AppClientProperties.class })
+		AppClientProperties.class, AppVersionProperties.class })
 @EnableScheduling
 public class AppConfig {
 

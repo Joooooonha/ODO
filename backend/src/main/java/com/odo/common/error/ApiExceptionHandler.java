@@ -74,6 +74,7 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -89,7 +90,7 @@ public class ApiExceptionHandler {
 	// message는 고정 문구다. 예외 메시지에는 파싱이 실패한 위치나 내부 클래스 이름이 들어간다.
 
 	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-			InvalidRequestException.class })
+			MissingServletRequestParameterException.class, InvalidRequestException.class })
 	ResponseEntity<ErrorResponse> invalidRequest(Exception ex) {
 		return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "요청을 읽을 수 없다");
 	}

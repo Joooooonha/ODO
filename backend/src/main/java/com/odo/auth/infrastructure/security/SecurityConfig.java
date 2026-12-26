@@ -12,6 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 
+import com.odo.appversion.presentation.AppVersionController;
 import com.odo.auth.infrastructure.security.CookieOAuth2AuthorizationRequestRepository;
 import com.odo.auth.presentation.AppLoginFailureHandler;
 import com.odo.auth.presentation.AppLoginSuccessHandler;
@@ -24,6 +25,7 @@ import com.odo.common.crypto.SignedCookieCodec;
 import com.odo.common.error.ErrorResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
@@ -89,6 +91,9 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth.requestMatchers(RefreshTokenCookies.PATH + "/**")
 				.permitAll()
 				.requestMatchers("/oauth2/authorization/**", "/login/oauth2/code/**")
+				.permitAll()
+				// 로그인하지 않은 앱도 업데이트 안내를 받는다
+				.requestMatchers(HttpMethod.GET, AppVersionController.PATH)
 				.permitAll()
 				// 헬스 체크(K8s 프로브). 관리용 포트에도 이 필터 체인이 걸린다. actuator는 관리용 포트(8081, 클러스터 밖으로 나가지 않음)에만 있고
 				// health만 열려 있어, 그 밖의 주소는 열어도 404다. 앱 포트에는 actuator가 없다(14_Infra_spec.md의 "백엔드 적용")
