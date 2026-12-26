@@ -36,7 +36,7 @@ type CapacitorConfig = {
   android?: { backgroundColor?: string };
   plugins?: {
     Keyboard?: { resize?: string; resizeOnFullScreen?: boolean; autoBackdropColor?: string };
-    SystemBars?: { insetsHandling?: string };
+    SystemBars?: { insetsHandling?: string; style?: string };
     App?: { disableBackButtonHandler?: boolean };
   };
 };
@@ -49,6 +49,15 @@ describe('Capacitor 설정', () => {
     expect(config.plugins?.Keyboard?.resizeOnFullScreen).not.toBe(true);
     expect([undefined, 'css']).toContain(config.plugins?.SystemBars?.insetsHandling);
     expect(config.plugins?.App?.disableBackButtonHandler).not.toBe(true);
+  });
+});
+
+describe('상태 표시줄', () => {
+  // 화면을 열지 못했을 때의 안내 페이지에서는 글자색을 정하는 화면 코드가 돌지 않는다
+  it('화면 코드가 정하기 전에도 휴대폰의 다크 모드와 관계없이 어두운 글자다', async () => {
+    const path = resolve(ROOT, 'capacitor.config.ts');
+    const { default: config } = (await import(/* @vite-ignore */ path)) as { default: CapacitorConfig };
+    expect(config.plugins?.SystemBars?.style).toBe('LIGHT');
   });
 });
 
