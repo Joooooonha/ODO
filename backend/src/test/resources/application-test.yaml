@@ -1,5 +1,14 @@
 odo:
   frontend-base-url: http://localhost:5173
+  app:
+    version:
+      # 운영에서 최소 빌드 번호를 올리거나 스토어 주소를 채워도 테스트가 바뀌지 않게 고정한다.
+      ios:
+        minimum-build: 1
+        store-url:
+      android:
+        minimum-build: 1
+        store-url: https://play.google.com/store/apps/details?id=site.odostudio.app
   auth:
     # 테스트 전용 값. 운영에서는 환경 변수로 넣는다.
     jwt-secret: test-jwt-secret-0123456789abcdef0123456789abcdef

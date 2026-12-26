@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 앱 버전 확인(15_MobileApp_spec.md "앱 버전 확인"). 운영 설정 그대로 띄워 본다. 모두 로그인하지 않은 요청이다.
+ * 앱 버전 확인(15_MobileApp_spec.md "앱 버전 확인"). 최소 빌드 번호와 스토어 주소는 application-test.yaml의 값이다. 모두 로그인하지 않은 요청이다.
  */
 @IntegrationTest
 class AppVersionIntegrationTest {
