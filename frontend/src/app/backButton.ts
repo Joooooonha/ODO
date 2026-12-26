@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { updateRequired } from '../platform/appVersion';
 import { leaveApp, listenBackButton } from '../platform/device';
 
 // 안드로이드 뒤로 가기의 규칙. 15_MobileApp_spec.md "화면별 구성"
@@ -8,9 +9,14 @@ const OPEN_LAYER = ['dialog', 'alertdialog', 'menu']
   .map((role) => `[role=${role}]:not([data-ending-style], [data-testid=toast])`)
   .join();
 
-/** 영상이 전체 화면이면 전체 화면만 끝내고, 시트의 다음 단계면 앞 단계로 가고, 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
+/** 업데이트 안내가 떠 있으면 앱을 나가고, 영상이 전체 화면이면 전체 화면만 끝내고, 시트의 다음 단계면 앞 단계로 가고, 열린 창이 있으면 그 창만 닫고, 로그인 화면이거나 앞 화면이 없으면 앱을 나가고, 아니면 앞 화면으로 간다 */
 export function connectBackButton(router: AnyRouter): void {
   void listenBackButton(() => {
+    // 안내 뒤에 가려진 화면을 움직이지 않는다
+    if (updateRequired()) {
+      void leaveApp();
+      return;
+    }
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
       return;

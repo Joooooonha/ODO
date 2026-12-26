@@ -119,6 +119,93 @@ describe('앱 빌드', () => {
   });
 });
 
+// 앱 화면을 열지 못할 때 Capacitor가 여는 페이지(15_MobileApp_spec.md "앱 화면을 열지 못할 때")
+describe('화면을 열지 못했을 때의 안내 페이지', () => {
+  type Config = { server?: { errorPath?: string }; android?: { minWebViewVersion?: number } };
+  const ANDROID = (chrome: number) =>
+    `Mozilla/5.0 (Linux; Android 10; SM-G960N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${chrome}.0.4896.127 Mobile Safari/537.36`;
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+
+  async function config() {
+    const path = resolve(ROOT, 'capacitor.config.ts');
+    const { default: value } = (await import(/* @vite-ignore */ path)) as { default: Config };
+    return { page: value.server?.errorPath ?? '(errorPath 없음)', min: value.android?.minWebViewVersion ?? NaN };
+  }
+
+  async function parsePage() {
+    const { page } = await config();
+    expect(existsSync(join(appDir, page)), `앱 빌드에 ${page}`).toBe(true);
+    const html = readFileSync(join(appDir, page), 'utf8');
+    return { html, doc: new DOMParser().parseFromString(html, 'text/html') };
+  }
+
+  /** 그 WebView에서 열었을 때 보이는 것만 남긴다 */
+  async function openPage(userAgent: string) {
+    const { doc } = await parsePage();
+    for (const script of doc.querySelectorAll('script')) {
+      new Function('navigator', 'document', script.textContent!)({ userAgent }, doc);
+    }
+    for (const el of doc.querySelectorAll<HTMLElement>('script, style, [hidden], [style]')) {
+      if (el.matches('script, style, [hidden]') || el.style.display === 'none') el.remove();
+    }
+    const links = [...doc.querySelectorAll('a')].map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+    return { title: doc.querySelector('h1')?.textContent, links };
+  }
+
+  it('앱 빌드에만 있다', async () => {
+    const { page } = await config();
+    expect(existsSync(join(appDir, page)), '앱').toBe(true);
+    expect(existsSync(join(webDir, page)), '웹').toBe(false);
+  });
+
+  it('WebView가 최소 버전보다 낮으면 WebView를 주는 두 앱의 업데이트를 안내한다', async () => {
+    const { min } = await config();
+    for (const version of [80, 99, min - 1]) {
+      const { title, links } = await openPage(ANDROID(version));
+      expect(title, String(version)).toBe('휴대폰의 화면 구성 앱을 업데이트해 주세요');
+      expect(links).toEqual([
+        ['Android System WebView 업데이트', 'https://play.google.com/store/apps/details?id=com.google.android.webview'],
+        ['Chrome 업데이트', 'https://play.google.com/store/apps/details?id=com.android.chrome'],
+      ]);
+    }
+  });
+
+  it('WebView가 최소 버전 이상이거나 아이폰이면 "화면을 열지 못했어요"와 "다시 열기"를 보인다', async () => {
+    const { min } = await config();
+    for (const userAgent of [ANDROID(min), ANDROID(150), IPHONE]) {
+      const { title, links } = await openPage(userAgent);
+      expect(title, userAgent).toBe('화면을 열지 못했어요');
+      expect(links).toEqual([['다시 열기', '/']]);
+    }
+  });
+
+  // 오래된 WebView에서도 돌아야 하고, 다른 파일은 이 페이지가 열릴 때 못 읽을 수 있다
+  it('다른 파일을 부르지 않고 옛 문법만 쓴다', async () => {
+    const { html, doc } = await parsePage();
+    expect(doc.querySelectorAll('[src], link, script[type=module]')).toHaveLength(0);
+    expect(html).not.toMatch(/@import|url\(|var\(--/);
+    const code = [...doc.querySelectorAll('script')].map((script) => script.textContent).join('\n');
+    expect(code).not.toBe('');
+    expect(code).not.toMatch(/=>|`|\?\.|\?\?|\b(let|const|class|async|import)\b/);
+  });
+
+  // 기록에 남으면 아이폰에서 밀었을 때 안내로 돌아온다
+  it('"다시 열기"는 안내 페이지를 기록에 남기지 않는다', async () => {
+    const { html } = await parsePage();
+    expect(html).toContain('location.replace(');
+  });
+});
+
+describe('업데이트 안내', () => {
+  it('앱 빌드에만 들어간다', () => {
+    for (const pattern of [/api\/app\/version-check/, /새 버전으로 업데이트해 주세요/]) {
+      expect(filesContaining(appDir, /\.(js|html)$/, pattern), `앱 ${pattern}`).not.toEqual([]);
+      expect(filesContaining(webDir, /\.(js|html)$/, pattern), `웹 ${pattern}`).toEqual([]);
+    }
+  });
+});
+
 describe('빌드 설정', () => {
   let web: Resolved;
   let dev: Resolved;

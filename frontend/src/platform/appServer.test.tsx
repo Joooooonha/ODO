@@ -37,6 +37,8 @@ beforeEach(() => {
   native.store.set('refreshToken', 'refresh-1');
   requests = [];
   server.events.on('request:start', ({ request }) => {
+    // 버전 확인은 앱을 켤 때마다 보낸다. appVersion.test.tsx가 확인한다
+    if (new URL(request.url).pathname === '/api/app/version-check') return;
     requests.push(`${request.method} ${request.url}`);
   });
 });

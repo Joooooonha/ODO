@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // 로컬 개발에서는 API와 로그인 주소를 백엔드(./gradlew bootTestRun)로 넘긴다.
@@ -9,6 +10,16 @@ const BACKEND = process.env.ODO_BACKEND_URL ?? 'http://localhost:8080';
 
 // 서비스 워커가 앱 화면으로 바꾸면 안 되는 주소. 서버가 처리하는 페이지 이동이다(12_Account_spec.md의 로그인).
 const SERVER_PATHS = [/^\/api\//, /^\/oauth2\//, /^\/login\/oauth2\//];
+
+// 앱 화면을 열지 못할 때 Capacitor가 여는 페이지(capacitor.config.ts의 errorPath).
+// 옛 WebView에서도 열려야 해서 변환하지 않고 그대로 넣는다. public/에 두면 웹 빌드에도 들어간다
+const openFailedPage: Plugin = {
+  name: 'odo-open-failed-page',
+  generateBundle() {
+    const source = readFileSync(new URL('./src/platform/open-failed.html', import.meta.url), 'utf8');
+    this.emitFile({ type: 'asset', fileName: 'open-failed.html', source });
+  },
+};
 
 // 부품 확인 화면(/dev/components)을 넣을지. 개발 서버와 브라우저 테스트 빌드(VITE_COMPONENT_GALLERY=true)에만 넣는다.
 // 빌드할 때 값이 true나 false로 박혀, 운영 빌드에서는 그 화면 코드가 통째로 빠진다(src/dev/gallery.ts)
@@ -27,6 +38,7 @@ export default defineConfig(({ command, mode }) => {
     build: { outDir: nativeApp ? 'dist-app' : 'dist' },
     plugins: [
       react(),
+      nativeApp && openFailedPage,
       !nativeApp &&
         VitePWA({
           // 새 버전을 바로 적용하지 않는다. 새 서비스 워커는 열린 화면이 모두 닫힌 뒤, 다음에 앱을 열 때 적용된다.
