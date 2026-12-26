@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- 앱 화면을 열지 못할 때 Capacitor가 여는 페이지(15_MobileApp_spec.md "앱 화면을 열지 못할 때").
+     오래된 WebView에서도 열리게 옛 문법만 쓰고 다른 파일을 부르지 않는다. 색은 tokens.css의 값을 옮겨 적었다. -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ODO</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 96px 16px 40px;
+        background: #ffffff;
+        color: #111111;
+        font-family: 'Apple SD Gothic Neo', sans-serif;
+        line-height: 1.5;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 24px;
+        font-size: 15px;
+        color: #5c5c5c;
+      }
+      a {
+        display: block;
+        margin: 0 0 12px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #f5f5f5;
+        color: #111111;
+        font-size: 15px;
+        font-weight: bold;
+        text-align: center;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="failed">
+      <h1>화면을 열지 못했어요</h1>
+      <p>다시 열어 주세요. 계속 열리지 않으면 ODO를 지우고 다시 설치해 주세요.</p>
+      <!-- 기록에 남기지 않는다. 남으면 아이폰에서 밀었을 때 이 페이지로 돌아온다 -->
+      <a
+        href="/"
+        onclick="
+          location.replace('/');
+          return false;
+        "
+        >다시 열기</a
+      >
+    </div>
+    <div id="old-webview" style="display: none">
+      <h1>휴대폰의 화면 구성 앱을 업데이트해 주세요</h1>
+      <p>ODO를 보여 주는 앱이 오래되어 화면을 열 수 없어요. 아래 두 앱을 업데이트한 뒤 ODO를 다시 열어 주세요.</p>
+      <a href="https://play.google.com/store/apps/details?id=com.google.android.webview">
+        Android System WebView 업데이트
+      </a>
+      <a href="https://play.google.com/store/apps/details?id=com.android.chrome">Chrome 업데이트</a>
+    </div>
+    <script>
+      // 첫 화면을 불러오지 못했을 때도 열리므로 WebView 버전을 직접 본다. 아이폰에는 Chrome 버전이 없다.
+      // 111은 capacitor.config.ts의 minWebViewVersion과 같다
+      var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+      if (chrome && Number(chrome[1]) < 111) {
+        document.getElementById('failed').style.display = 'none';
+        document.getElementById('old-webview').style.display = 'block';
+      }
+    </script>
+  </body>
+</html>

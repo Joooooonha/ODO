@@ -15,5 +15,10 @@ const defaultNotificationHandlers = [
   ),
 ];
 
+/** 앱은 켤 때마다 버전을 확인한다. 버전을 다루지 않는 앱 테스트는 업데이트가 필요 없는 것으로 둔다(appVersion.test.tsx가 덮어쓴다) */
+const defaultAppVersionHandler = http.get('https://odostudio.site/api/app/version-check', () =>
+  HttpResponse.json({ updateRequired: false, storeUrl: null }),
+);
+
 /** 테스트에서 API를 흉내 내는 서버. 테스트마다 server.use(...)로 응답을 정한다 */
-export const server = setupServer(...defaultNotificationHandlers);
+export const server = setupServer(...defaultNotificationHandlers, defaultAppVersionHandler);

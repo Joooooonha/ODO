@@ -29,7 +29,9 @@ function initial(platform: Platform) {
     loginWindowCalls: [] as { url: string; callbackScheme: string }[],
     loginWindowResult: { kind: 'wait' } as LoginWindowResult,
     launchUrl: null as string | null,
-    fail: { get: false, set: [] as string[], remove: false, open: false, close: false },
+    /** 앱의 빌드 번호(App.getInfo) */
+    build: '1',
+    fail: { get: false, set: [] as string[], remove: false, open: false, close: false, info: false },
     holds: new Map<string, Promise<void>>(),
     listeners: new Map<string, Set<Listener>>(),
   };
@@ -56,6 +58,8 @@ export const emitAppUrl = (url: string) => emit('appUrlOpen', { url });
 export const emitBrowserFinished = () => emit('browserFinished');
 /** Android의 뒤로 가기. canGoBack은 그때의 라우터 상태를 넘긴다 */
 export const emitBackButton = (canGoBack: boolean) => emit('backButton', { canGoBack });
+/** 다른 앱이나 홈 화면에서 앱으로 돌아왔다 */
+export const emitResume = () => emit('resume');
 
 /** 그 막대에 마지막으로 정한 글자색 */
 export const barStyle = (bar: Bar) => native.barStyles.findLast((entry) => !entry.bar || entry.bar === bar)?.style;
@@ -111,6 +115,10 @@ export function appModule() {
     App: {
       addListener,
       getLaunchUrl: vi.fn(async () => (native.launchUrl === null ? undefined : { url: native.launchUrl })),
+      getInfo: vi.fn(async () => {
+        if (native.fail.info) throw new Error('app info failed');
+        return { id: 'site.odostudio.app', name: 'ODO', version: '1.0', build: native.build };
+      }),
       minimizeApp: vi.fn(async () => void native.closedBy.push('minimizeApp')),
       exitApp: vi.fn(async () => void native.closedBy.push('exitApp')),
     },

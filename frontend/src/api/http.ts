@@ -61,3 +61,8 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   }
   return read<T>(retry);
 }
+
+/** 로그인 없이 부르는 GET. 로그인 정보를 싣지 않고, 갱신과 다시 보내기도 하지 않는다 */
+export function fetchPublic(path: string, signal: AbortSignal): Promise<Response> {
+  return fetch(serverUrl(path), { signal });
+}

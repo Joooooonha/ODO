@@ -44,9 +44,11 @@ import { ScheduleParticipantsScreen } from '../schedule/ScheduleParticipantsScre
 import { ScheduleListScreen } from '../schedule/ScheduleListScreen';
 import { TeamCreateScreen } from '../team/TeamCreateScreen';
 import { TeamTabScreen } from '../team/TeamTabScreen';
+import { connectAppVersion } from '../platform/appVersion';
 import { Toaster } from '../ui/toast';
 import { AppShell } from './AppShell';
 import { connectBackButton } from './backButton';
+import { UpdateGate } from './UpdateRequired';
 
 // 1차 화면 주소. 원본은 각 spec 화면 섹션의 "화면 흐름"이다.
 // 팀 안의 화면은 모두 /teams/{teamId}/... 이고, 주소가 지금 팀을 정한다(02_TeamSpace_spec.md "지금 팀").
@@ -335,13 +337,23 @@ export function createAppRouter(history?: RouterHistory, options: AppRouterOptio
     scrollRestoration: true,
     Wrap: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>
-        {children}
-        <Toaster />
+        {__NATIVE_APP__ && requireLogin ? (
+          <UpdateGate>
+            {children}
+            <Toaster />
+          </UpdateGate>
+        ) : (
+          <>
+            {children}
+            <Toaster />
+          </>
+        )}
       </QueryClientProvider>
     ),
   });
 
   if (__NATIVE_APP__ && requireLogin) {
+    connectAppVersion();
     connectBackButton(router);
     // 앱 로그인은 페이지 이동 없이 끝나 여기서 화면을 옮긴다
     connectAppLogin((href) => void router.navigate({ href, replace: true, ignoreBlocker: true }));
